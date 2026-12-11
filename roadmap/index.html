@@ -432,7 +432,7 @@ setInterval(function(){
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 /* ===== Login + cloud sync (Supabase) ===== */
-var SUPABASE_URL="https://sbhaetxqpiwfwupmeklg.supabase.co/rest/v1/L";
+var SUPABASE_URL="https://sbhaetxqpiwfwupmeklg.supabase.co";
 var SUPABASE_ANON_KEY="sb_publishable_CPrBbSb8D3YK4_ymv8ZB5w_xzLaunqY";
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -478,3 +478,4 @@ sb.auth.onAuthStateChange(function(_e,session){setUser(session&&session.user)});
 </script>
 </body>
 </html>
+
