@@ -42,5 +42,4 @@ index.html, style.css, app.js (UI and logic), db.js (local search, cache, packs)
 ## Credits
 - Food data: [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
 - Raw Indian foods: Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K. *Indian Food Composition Tables 2017*, ICMR-National Institute of Nutrition, Hyderabad. Index data via @ifct2017/compositions 2.0.9 (MIT, (c) 2018-22 Subhajit Sahu). Confirm NIN redistribution terms before a public release.
-- Icons: Material Symbols (Outlined), Apache-2.0. Inspired by OpenNutriTracker.
 - Support: https://buymeacoffee.com/ranex
