@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design Roadmaps</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFD21F" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1840" media="(prefers-color-scheme: dark)">
+<meta name="application-name" content="Design Roadmaps">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roadmaps">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Interactive learning roadmaps for UX design, product design and design systems. Each roadmap has stages with topics. Visitors open each stage, tick off topics as they learn them, and see overall progress, similar to roadmap.sh.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFD21F;--surface:#FDFBF6;--ink:#111;--muted:#2b2b2b;--signal:#FF4F81;--purple:#7B61FF;--done:#3DBE3D;--done-ink:#111;--cream:#FFE79A;--sh:5px 5px 0 #111;
+  --font:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --navh:5rem;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1840;--surface:#23223a;--ink:#f5f2e8;--muted:#cfcbe6;--sh:5px 5px 0 #000;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1840;--surface:#23223a;--ink:#f5f2e8;--muted:#cfcbe6;--sh:5px 5px 0 #000;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;font-size:clamp(15px,.9vw + 11px,19px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 1.05rem/1.5 var(--font);overflow-wrap:break-word;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--purple);outline-offset:3px}
+img,svg{max-width:100%}
+
+/* ---------- buttons ---------- */
+.rbtn{font:800 .95rem var(--font);color:#111;background:var(--c,#FDFBF6);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:.5rem .9rem;min-height:2.6rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.rbtn:active{transform:translate(3px,3px);box-shadow:none}
+.rbtn.sm{min-height:2.3rem;padding:.25rem .75rem;font-size:.85rem}
+
+/* ---------- app shell (phone first) ---------- */
+.app{min-height:100vh;min-height:100dvh}
+.side{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:3px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;
+  padding:calc(.55rem + env(safe-area-inset-top,0px)) max(1rem,env(safe-area-inset-right,0px)) .6rem max(1rem,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:.6rem;margin-right:auto;font-weight:900;font-size:1.1rem;letter-spacing:-.01em}
+.brand img{width:2.2rem;height:2.2rem;border:3px solid var(--ink);border-radius:12px;box-shadow:2px 2px 0 var(--ink);background:#fff}
+.acct{display:flex;gap:.5rem;align-items:center}
+.prog{flex:1 0 100%;display:flex;align-items:center;gap:.75rem}
+.meter{flex:1;min-width:6rem;height:1.2rem;background:var(--surface);border:3px solid var(--ink);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--done);border-right:3px solid var(--ink);transition:width .3s}
+.count{font-weight:900;white-space:nowrap;font-size:.9rem}
+#inst-top{display:none}
+
+/* bottom tab bar on phones / sidebar list on desktop: same element */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.25rem;background:var(--surface);border-top:3px solid var(--ink);
+  padding:.35rem max(.4rem,env(safe-area-inset-right,0px)) calc(.35rem + env(safe-area-inset-bottom,0px)) max(.4rem,env(safe-area-inset-left,0px))}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:3.5rem;padding:.3rem .15rem;border:3px solid transparent;border-radius:14px;background:none;cursor:pointer;font-weight:800;font-size:.72rem;line-height:1.1;text-align:center}
+.nav svg{width:1.45rem;height:1.45rem;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-pressed="true"]{background:var(--purple);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink);color:#111}
+.app[data-view="more"] .nav .tab[aria-pressed="true"]{background:none;border-color:transparent;box-shadow:none;color:var(--ink)}
+.nav button:active{transform:scale(.96)}
+
+.content{padding:1.25rem max(1.1rem,env(safe-area-inset-right,0px)) calc(var(--navh) + env(safe-area-inset-bottom,0px) + 1.25rem) max(1.1rem,env(safe-area-inset-left,0px))}
+.view{max-width:56rem;margin:0 auto;animation:pop .2s ease-out}
+.app[data-view="more"] #v-road,.app:not([data-view="more"]) #v-more{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pop{animation:pop .2s ease-out}
+
+.ph h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;letter-spacing:-.03em;font-weight:900;margin:.25rem 0 .6rem}
+.ph h1 span{background:var(--signal);color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;border-radius:12px;display:inline-block;transform:rotate(-2deg);padding:0 .25em}
+.ph p{margin:0 0 1.5rem;font-weight:700}
+
+/* ---------- cards ---------- */
+.start,.remind,.card{background:var(--surface);border:3px solid var(--ink);border-radius:16px;box-shadow:var(--sh);padding:1.1rem 1.25rem;margin:0 0 1.75rem}
+.start{border-left:10px solid var(--purple)}
+.remind{border-left:10px solid var(--done)}
+.install{border-left-color:var(--purple)}
+.card{border-left:10px solid var(--signal)}
+.start h2,.remind h2,.card h2{margin:0 0 .4rem;font-size:1.2rem;font-weight:900}
+.start ol{margin:0;padding-left:1.25rem}
+.start li{margin:.35rem 0}
+.remind p,.card p{margin:0 0 .8rem;font-size:.95rem}
+.r-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.r-row label{font-weight:800}
+.r-row input[type=time]{font:800 1rem var(--font);color:var(--ink);background:var(--surface);border:3px solid var(--ink);border-radius:10px;padding:.4rem .6rem;box-shadow:3px 3px 0 var(--ink);min-height:2.6rem}
+#rstat{margin:.8rem 0 0;font-weight:800;font-size:.9rem}
+
+/* ---------- roadmap stages ---------- */
+ol.stages{--n:2.75rem;list-style:none;margin:0;padding:0;position:relative}
+ol.stages::before{content:"";position:absolute;left:calc(var(--n)/2 - 2.5px);top:1rem;bottom:1rem;width:5px;background:var(--ink)}
+.stage{position:relative;padding-left:calc(var(--n) + 1.1rem);margin-bottom:1.25rem}
+.num{position:absolute;left:0;top:.6rem;width:var(--n);height:var(--n);border-radius:50%;background:var(--signal);color:#111;font-weight:900;display:grid;place-items:center;border:3px solid #111;box-shadow:3px 3px 0 #111}
+.stage.complete .num{background:var(--done)}
+details{background:var(--surface);border:3px solid var(--ink);border-radius:16px;box-shadow:var(--sh)}
+summary{cursor:pointer;list-style:none;padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:3rem}
+summary::-webkit-details-marker{display:none}
+summary h2{margin:0;font-size:1.3rem;letter-spacing:-.01em;font-weight:900}
+summary small{white-space:nowrap;font-weight:800;background:var(--cream);color:#111;border:2px solid #111;border-radius:8px;padding:1px 8px}
+summary::after{content:"+";font-weight:900;font-size:1.4rem;margin-left:.25rem}
+details[open] summary::after{content:"–"}
+.body{padding:0 1.25rem 1.25rem}
+.group{margin-top:1rem}
+.group h3,.res h3{margin:0 0 .5rem;font-size:.8rem;color:var(--ink);font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{font:700 .95rem var(--font);color:var(--ink);background:var(--surface);border:2.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);padding:.4rem .8rem;cursor:pointer;text-align:left;max-width:100%;transition:background .15s}
+.chip:hover{background:var(--cream);color:#111}
+.chip:active{transform:translate(2px,2px);box-shadow:none}
+.chip[aria-pressed="true"]{background:var(--done);color:#111}
+.chip[aria-pressed="true"]::before{content:"✓ "}
+.tip{margin:1rem 0 0;padding:.75rem 1rem;background:var(--surface);color:var(--ink);border:3px solid var(--ink);border-left:8px solid var(--signal);border-radius:12px;font-size:.95rem}
+.res{margin-top:1.25rem;padding-top:1rem;border-top:3px dashed var(--ink)}
+.res ul{margin:0;padding-left:1.1rem}
+.res li{margin:.3rem 0}
+@media (pointer:coarse){.chip{min-height:2.75rem;display:inline-flex;align-items:center}}
+@media (hover:none){.chip:hover{background:var(--surface)}}
+@media (min-width:1100px){.body{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem}.body .tip,.body .res{grid-column:1/-1}}
+
+/* ---------- phones ---------- */
+@media (max-width:560px){
+  ol.stages{--n:2.25rem}
+  .stage{padding-left:calc(var(--n) + .9rem)}
+  summary{padding:.85rem 1rem}summary h2{font-size:1.1rem}
+  .body{padding:0 1rem 1rem}
+  .r-row{flex-direction:column;align-items:stretch}
+  .r-row .rbtn,.r-row input[type=time]{width:100%;text-align:center}
+}
+@media (max-width:360px){ol.stages{--n:2rem}.chip{font-size:.9rem;padding:.4rem .65rem}}
+
+/* ---------- desktop: sidebar app ---------- */
+@media (min-width:820px){
+  body{height:100vh;height:100dvh;overflow:hidden}
+  .app{display:grid;grid-template-columns:16.5rem minmax(0,1fr);height:100vh;height:100dvh;min-height:0}
+  .side{position:static;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:1rem;overflow-y:auto;background:var(--surface);border-bottom:0;border-right:3px solid var(--ink);
+    padding:calc(1.1rem + env(safe-area-inset-top,0px)) 1rem calc(1rem + env(safe-area-inset-bottom,0px)) calc(1rem + env(safe-area-inset-left,0px))}
+  .brand{order:0;margin:0 0 .5rem;font-size:1.2rem}
+  .nav{order:1;position:static;display:flex;flex-direction:column;gap:.5rem;background:none;border:0;padding:0}
+  .nav button{flex-direction:row;justify-content:flex-start;gap:.75rem;min-height:3rem;padding:.5rem .8rem;font-size:1rem;text-align:left}
+  .nav button:not([aria-pressed="true"]):hover{background:var(--cream);color:#111;border-color:var(--ink)}
+  #nav-more{margin-top:.5rem}
+  .prog{order:2;margin-top:auto;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:.4rem}
+  .prog .count{order:-1}
+  .prog .meter{flex:none;width:100%}
+  .acct{order:3;flex-direction:column;align-items:stretch}
+  .acct .rbtn{width:100%}
+  #inst-top{display:inline-flex}
+  .content{overflow-y:auto;padding:2rem 2.5rem 3rem}
+}
+@media (min-width:820px) and (max-height:520px){.side{gap:.5rem}.nav button{min-height:2.5rem}}
+@media (prefers-reduced-motion:reduce){.meter i,.chip{transition:none}.view,.pop{animation:none}}
+@media print{.side,.nav,.remind,.card{display:none}details>*{display:block}body{height:auto;overflow:visible}.content{overflow:visible}}
+
+/* ---------- login dialog ---------- */
+dialog#auth{width:min(92vw,26rem);max-height:90vh;max-height:90dvh;overflow:auto;padding:1.25rem;background:var(--surface);color:var(--ink);border:3px solid var(--ink);border-radius:18px;box-shadow:var(--sh)}
+dialog#auth::backdrop{background:rgba(0,0,0,.55)}
+#auth h2{margin:0 0 .75rem;padding-right:3rem;font-size:1.4rem;font-weight:900}
+#auth label{display:block;font-weight:800;margin:.7rem 0 .25rem}
+#auth input{width:100%;font:700 1rem var(--font);color:var(--ink);background:var(--surface);border:3px solid var(--ink);border-radius:10px;padding:.6rem .7rem;min-height:2.8rem}
+#auth .abtns{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem}
+#auth .abtns .rbtn{width:100%}
+#auth .link{background:none;border:0;box-shadow:none;text-decoration:underline;color:var(--ink);font-weight:800;cursor:pointer;font-family:inherit;padding:.3rem}
+#amsg{margin:.8rem 0 0;font-weight:800;font-size:.92rem;min-height:1.2rem}
+#auth #aclose{position:absolute;top:.75rem;right:.75rem;width:2.4rem;min-height:2.4rem;padding:0}
+</style>
+</head>
+<body>
+<div class="app" data-view="road">
+  <aside class="side">
+    <div class="brand"><img src="icon-192.png" alt="" width="36" height="36"><span>Design Roadmaps</span></div>
+    <div class="acct">
+      <button class="rbtn sm" id="inst-top" type="button" style="--c:#FFD21F" hidden>Install app</button>
+      <button class="rbtn sm" id="authbtn" type="button" style="--c:#FF4F81">Log in</button>
+    </div>
+    <div class="prog">
+      <div class="meter" role="progressbar" aria-label="Topics completed" aria-valuemin="0" aria-valuemax="100" id="pb"><i id="fill"></i></div>
+      <div class="count" id="count">0 of 0 done</div>
+    </div>
+    <nav class="nav" id="tabs" aria-label="Roadmaps">
+      <button type="button" id="nav-more" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></button>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <div class="view" id="v-road">
+      <div class="ph">
+        <h1><span id="rtitle">UX Design</span> roadmap</h1>
+        <p>Open each stage and tick off topics as you learn them.</p>
+      </div>
+      <section class="start" id="start"></section>
+      <ol class="stages" id="stages"></ol>
+    </div>
+
+    <div class="view" id="v-more">
+      <div class="ph">
+        <h1><span>Settings</span></h1>
+        <p>Install the app, set a daily reminder and manage your progress.</p>
+      </div>
+      <section class="remind install" id="install" hidden>
+        <h2>Install as an app</h2>
+        <p id="inst-txt">Add Design Roadmaps to your home screen or desktop. It opens in its own window and keeps working offline.</p>
+        <button class="rbtn" id="inst-btn" type="button" style="--c:#FFD21F" hidden>Install app</button>
+      </section>
+      <section class="remind" id="remind">
+        <h2>Daily reminder</h2>
+        <p>Pick a time. Add it to your calendar once and it repeats every day with a notification, even when the app is closed.</p>
+        <div class="r-row">
+          <label for="rtime">Time</label>
+          <input type="time" id="rtime" value="09:00">
+          <a class="rbtn" id="gcal" style="--c:#7B61FF" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button class="rbtn" id="ics" type="button" style="--c:#FFD21F" hidden>Download .ics (Apple, Outlook)</button>
+          <button class="rbtn" id="notif" type="button" style="--c:#3DBE3D">Notify me here</button>
+        </div>
+        <p id="rstat" role="status"></p>
+      </section>
+      <section class="card">
+        <h2>Your progress</h2>
+        <p>Clears all ticks for the roadmap you are viewing. Tap twice to confirm.</p>
+        <button class="rbtn" id="reset" type="button">Reset</button>
+      </section>
+    </div>
+  </div>
+</div>
+<dialog id="auth" aria-labelledby="atitle">
+  <button class="rbtn" id="aclose" type="button" style="--c:#FFD21F" aria-label="Close">✕</button>
+  <h2 id="atitle">Log in</h2>
+  <div id="aform">
+    <label for="aemail">Email</label><input id="aemail" type="email" autocomplete="email" inputmode="email">
+    <label for="apass">Password</label><input id="apass" type="password" autocomplete="current-password" minlength="6">
+    <div class="abtns">
+      <button class="rbtn" id="amain" type="button" style="--c:#3DBE3D">Log in</button>
+      <button class="link" id="aswitch" type="button">New here? Create account</button>
+      <button class="link" id="aforgot" type="button">Forgot password?</button>
+    </div>
+  </div>
+  <div id="aout" hidden>
+    <p>Signed in as <strong id="aaddr"></strong></p>
+    <p>Your progress syncs on every device.</p>
+    <div class="abtns"><button class="rbtn" id="alogout" type="button" style="--c:#FF4F81">Log out</button></div>
+  </div>
+  <p id="amsg" role="status"></p>
+</dialog>
+<script>
+var DATA_UX=[
+{t:"Human decision making",g:[
+ ["Buzzwords to look out for",["Nudge Theory","Persuasive Technology","Behavior Design","Behavioral Science","Behavioral Economics"]],
+ ["Frameworks",["BJ Fogg’s Behavior Model","CREATE Action Funnel","Spectrum of Thinking Interventions","Dual Process Theory","BJ Fogg’s Behavior Grid","Nir Eyal’s Hook Model","Cue Routine Reward Model"]]]},
+{t:"Behavior change strategies",g:[
+ ["Support conscious action",["Educate & Encourage User","Help User Think About Their Action"]],
+ ["Cheating",["Defaulting","Making it Incidental"]],
+ ["Make or change habits",["Automate the Act of Repetition","New Behavior"]],
+ ["Change an existing behavior",["Help User Avoid the Cue","Replace the Routine","Use Consciousness to Interfere","Mindfulness to Avoid Acting on the Cue","Crowd Out Old Habit with New Behavior"]]]},
+{t:"Understanding the product",g:[
+ ["Classify the behavior",["Target Outcome","Target Actor","Target Action"]],
+ ["Define target users",["Create User Personas"]],
+ ["Business model: existing",["Business Model Canvas","Lean Canvas"]],
+ ["Business model: new",["Business Model Inspirator"]],
+ ["Competitor analysis",["Five Forces Model","SWOT Analysis"]]]},
+{t:"Conceptual design",g:[
+ ["Plan the work",["Create Product Backlog","User Stories"]],
+ ["Deliverables",["Customer Experience Map by Mel Edwards","Simple Flowchart","Event-driven Process Chain Model (EPC)","Business Process Model & Notation (BPMN)"]]],
+ tip:"Keep it short and simple. Make it easy to understand and complete. Make progress visible and meaningful, and make successful completion clearly visible."},
+{t:"Prototyping",g:[
+ ["Basics",["Good Layout Rules","Wireframing"]],
+ ["Tools",["Figma","Adobe XD","Sketch","Balsamiq"]]]},
+{t:"UX patterns",g:[
+ ["When attention is fleeting and scarce",["Call to Action","Status Reports","How-to Tips","Reminders & Planning Prompts"]],
+ ["When you have many chances to influence the user",["Decision-Making Support","Behavior Change Games","Gamification","Planners","Reminders","Social Sharing","Goal Trackers","Tutorials"]]]},
+{t:"UX best practices",g:[
+ ["Make the action clear",["Clear the Page of Distractions","Make it Clear Where to Act","Tell User What the Action Is and Ask for It"]],
+ ["Get a positive, intuitive reaction",["Make UI Professional and Beautiful","Deploy Social Proof","Deploy Strong Authority on Subject","Be Authentic and Personal"]],
+ ["Get a favorable conscious evaluation",["Prime User-Relevant Associations","Leverage Loss-Aversion","Use Peer Comparisons","Use Competition","Avoid Cognitive Overhead","Avoid Choice Overload","Avoid Direct Payments"]],
+ ["Create urgency to act now",["Frame Text to Avoid Temporal Myopia","Remind of Prior Commitment to Act","Make Commitment to Friends","Make Reward Scarce"]],
+ ["Make sure users can do it easily",["Elicit Implementation Intentions","Default Everything","Lessen the Burden of Action / Info","Deploy Peer Comparisons"]]]},
+{t:"Measuring the impact",g:[
+ ["Testing",["Incremental A/B Testing","Multivariate Testing"]],
+ ["Learn and improve",["Gather Lessons, Prioritize & Integrate"]]]}
+];
+var RES_UX=[
+ [["Designing for Behavior Change (book) by Stephen Wendel, where the CREATE Action Funnel comes from"],["BJ Fogg’s Behavior Model","https://behaviormodel.org"],["Hooked (book) by Nir Eyal","https://www.nirandfar.com"],["Thinking, Fast and Slow (book) by Daniel Kahneman, for Dual Process Theory"],["Nudge (book) by Thaler and Sunstein"]],
+ [["Designing for Behavior Change (book) by Stephen Wendel"],["Tiny Habits (book) by BJ Fogg"],["Atomic Habits (book) by James Clear","https://jamesclear.com"],["The Power of Habit (book) by Charles Duhigg, for cue, routine, reward"]],
+ [["Strategyzer, Business Model Canvas","https://www.strategyzer.com"],["Lean Stack, Lean Canvas","https://leanstack.com"],["Nielsen Norman Group, personas and user research","https://www.nngroup.com"],["Harvard Business Review, Porter’s Five Forces","https://hbr.org"]],
+ [["Atlassian Agile Coach, backlogs and user stories","https://www.atlassian.com/agile"],["Interaction Design Foundation, flowcharts and journey maps","https://www.interaction-design.org"],["Nielsen Norman Group, journey mapping","https://www.nngroup.com"]],
+ [["Figma","https://www.figma.com"],["Balsamiq","https://balsamiq.com"],["Nielsen Norman Group, wireframing and layout","https://www.nngroup.com"],["Laws of UX","https://lawsofux.com"]],
+ [["Mobbin, real app screens to study","https://mobbin.com"],["Laws of UX","https://lawsofux.com"],["Nielsen Norman Group","https://www.nngroup.com"],["Hooked (book) by Nir Eyal"]],
+ [["Influence (book) by Robert Cialdini, for social proof, authority and scarcity"],["Laws of UX","https://lawsofux.com"],["Nielsen Norman Group","https://www.nngroup.com"],["Designing for Behavior Change (book) by Stephen Wendel"]],
+ [["Optimizely, A/B testing guides","https://www.optimizely.com"],["Trustworthy Online Controlled Experiments (book) by Kohavi, Tang and Xu"],["Nielsen Norman Group, A/B testing articles","https://www.nngroup.com"]]
+];
+var DATA_PD=[
+{t:'Introduction',g:[['Basics',['Product Design vs UX','Product Design vs UI']]]},
+{t:'Discover',g:[['Gathering information',['Interviews','Contextual Inquiry','Surveys','Heatmaps','Session Recordings']],['Mapping context',['Journey Mapping','Task Analysis']],['Synthesizing research',['Research Repository','Organizing Research','Personas','Empathy Maps','Jobs-to-be-Done']]]},
+{t:'Define',g:[['Framing the problem',['Problem Statements','How Might We Questions','Product Sense']],['Prioritizing opportunities',['Business & User Needs','Opportunity Solution Trees']],['Prioritization frameworks',['Kano','RICE','MoSCoW']],['Design principles',['User-Centered Design','Functionality over Polish','Consistency & Coherence','Collaboration by Design','Iteration over Perfection']]]},
+{t:'Strategy and planning',g:[['Goal setting',['Product Vision','Value Proposition','Product-Market Fit','Success Metrics']],['Business alignment',['Business Understanding','Product Strategy','Business Metrics & OKRs']],['Aligning teams',['Stakeholder Alignment','Agile UX, Lean UX','Design Workshops & Sprints']],['Managing risk',['Assumption Mapping','Risk Identification','Technical Constraints','Feasibility Assessment']]]},
+{t:'Design the experience',g:[['Information architecture',['Site Maps','Navigation','Content Organization']],['Flows',['User Flows','Task Flows']],['Ideation',['Brainstorming','Mind Maps','Sketching']],['Prototyping',['Wireframing','Prototyping']]]},
+{t:'Build the interface',g:[['Visual foundations',['Color','Typography','Layout & Grid','Icons','Visual Hierarchy']],['Interface design',['Components','UI Patterns','Design Tokens','Interface States']],['Motion & interaction',['Micro-interactions','Motion Principles']],['Content design',['UX Writing','Voice & Tone','Microcopy']],['Designing responsibly',['Inclusive Design','Ethical Design']],['AI and systems',['AI-Assisted Design','AI Product Builders','Design System']]]},
+{t:'Validate',g:[['Testing designs',['Usability Testing','Accessibility Testing']],['Measuring quality',['UX Benchmarking','Expert Review']],['Improving designs',['Critiques & Reviews']]]},
+{t:'Ship and scale',g:[['Design handoff',['Design Handoff','Launch Readiness','Developer Collaboration']],['Operating at scale',['Design Systems','DesignOps','Multi-platform Design']],['Working with engineering',['API & Data Limitations','Stack & Platform Constraints','Performance Constraints','Edge Cases & States']],['Specs and handoff tools',['Specs','Zeplin','Figma Dev Mode']]]},
+{t:'Measure and iterate',g:[['Product performance',['Product Analytics','HEART Framework','A/B Testing']],['Experimentation',['Feature Flags']],['Improve',['Continuous Improvement']]]}
+];
+var RES_PD=[
+ [['Google UX Design Certificate (Coursera)','https://www.coursera.org/professional-certificates/google-ux-design'],['Interaction Design Foundation','https://www.interaction-design.org'],['Nielsen Norman Group','https://www.nngroup.com']],
+ [['Continuous Discovery Habits (book) by Teresa Torres','https://www.producttalk.org'],['The Mom Test (book) by Rob Fitzpatrick'],['Nielsen Norman Group, user research','https://www.nngroup.com']],
+ [['Inspired (book) by Marty Cagan'],['Interaction Design Foundation','https://www.interaction-design.org']],
+ [['Sprint (book) by Jake Knapp'],['Lean UX (book) by Jeff Gothelf and Josh Seiden'],['Measure What Matters (book) by John Doerr, for OKRs']],
+ [['Don’t Make Me Think (book) by Steve Krug'],['Information Architecture (book) by Rosenfeld, Morville and Arango'],['Figma','https://www.figma.com']],
+ [['Refactoring UI (book) by Adam Wathan and Steve Schoger'],['Material Design','https://m3.material.io'],['Laws of UX','https://lawsofux.com'],['Coolors, colour palettes','https://coolors.co'],['Google Fonts','https://fonts.google.com'],['WCAG quick reference','https://www.w3.org/WAI/WCAG22/quickref/']],
+ [['Maze, testing tools and guides','https://maze.co'],['WebAIM, accessibility','https://webaim.org'],['Nielsen Norman Group, usability testing','https://www.nngroup.com']],
+ [['Figma','https://www.figma.com'],['Zeplin','https://zeplin.io'],['Component Gallery, real components','https://component.gallery']],
+ [['Amplitude Academy, product analytics','https://amplitude.com/academy'],['Optimizely, A/B testing guides','https://www.optimizely.com'],['Trustworthy Online Controlled Experiments (book) by Kohavi, Tang and Xu']]
+];
+var DATA_DS=[
+{t:'Understand the basics',g:[['Basics',['What is a Design System?','Need of Design System','Design System vs Component Library','What is Atomic Design','Stakeholders Involved in Building','Design System Examples']]]},
+{t:'Terminology',g:[['Key terms',['Component','Component Library','Design Language','Governance','Guidelines','Pattern','Pilot','Token','UI Kit']]]},
+{t:'Making a design system',g:[['Approach',['Making it from Scratch','Making it from Existing Design']],['Existing design analysis',['Performing a Visual Audit','Identify Existing Design Process']],['Identify design elements',['Icons','Sizing','Visual Forms','Color Spaces','Typography']],['Identify components',['Avatar','Banners','Badges','Cards','Buttons','Dropdowns','Forms']],['Other considerations',['A/B Tests & Experiments','Regional Requirements','Documentation']]]},
+{t:'Creating the design language',g:[['Writing guidelines',['Tone of Voice','Terminology','Microcopy Guidelines']],['Foundations',['Design Principles','Vision','Accessibility','User Onboarding']],['Brand and logo',['Monochrome Version','Small Use Guidance','Placement Guidance','Usage Guidance','File Formats']]]},
+{t:'Defining design tokens',g:[['Color',['Colors','Functional Colors','Dark Mode','Accessibility']],['Layout',['Units','Grid','Breakpoints','Spacing','Responsiveness','Grid Relation']],['Typography',['Typography','Readability','Performance']],['Iconography',['Style','Naming','Sizes','Keywords','Reserved Icons','Grid Relation']]]},
+{t:'Creating core components',g:[['Inputs',['Input Text','Input Checkbox','Input Radio','Input Switch','Select','Textarea','Dropdown']],['Display',['Avatar','Banner','Badge','Card','Carousel','Icon','List']],['Feedback and navigation',['Loading Indicator','Modal','Tabs','Toast','Tooltip','Button']]]},
+{t:'Tooling',g:[['Design',['Design Editor','Plugins','Version Control','Contribution Guidelines']],['Development',['Component Catalog','Documentation','Code Style','Unit Testing','Accessibility Testing','Semantic Versioning','Release Strategy','Commit Guidelines','PR Templates']]]},
+{t:'Running the system',g:[['Project management',['Task Management','Roadmap','Milestones','Ticketing']],['Analytics',['Component Analytics','Logging','Tooling Analytics','Service and Health Metrics']],['Communications',['Community Meetings','Communication Channel','Open Hours','FAQs']]]}
+];
+var RES_DS=[
+ [['Atomic Design (book) by Brad Frost','https://atomicdesign.bradfrost.com'],['Design Systems (book) by Alla Kholmatova'],['Design Systems Handbook (free, InVision)','https://www.designbetter.co/design-systems-handbook'],['Material Design','https://m3.material.io'],['Carbon Design System','https://carbondesignsystem.com'],['Shopify Polaris','https://polaris.shopify.com'],['GitHub Primer','https://primer.style']],
+ [['Atomic Design, chapter 2','https://atomicdesign.bradfrost.com/chapter-2/'],['Design Systems.com, articles','https://www.designsystems.com'],['Material Design','https://m3.material.io']],
+ [['Interface Inventory by Brad Frost, for a visual audit','https://bradfrost.com/blog/post/the-interface-inventory/'],['Design Systems Handbook (free, InVision)','https://www.designbetter.co/design-systems-handbook'],['Component Gallery','https://component.gallery']],
+ [['Mailchimp Content Style Guide, tone of voice','https://styleguide.mailchimp.com'],['Atlassian Design System','https://atlassian.design'],['Material Design','https://m3.material.io']],
+ [['Design Tokens Community Group','https://www.w3.org/community/design-tokens/'],['Style Dictionary','https://styledictionary.com'],['WCAG quick reference','https://www.w3.org/WAI/WCAG22/quickref/']],
+ [['Radix UI, accessible components','https://www.radix-ui.com'],['Component Gallery','https://component.gallery'],['Shopify Polaris','https://polaris.shopify.com'],['Carbon Design System','https://carbondesignsystem.com'],['WCAG quick reference','https://www.w3.org/WAI/WCAG22/quickref/']],
+ [['Storybook','https://storybook.js.org'],['Chromatic, visual testing','https://www.chromatic.com'],['Semantic Versioning','https://semver.org'],['Conventional Commits','https://www.conventionalcommits.org'],['zeroheight, documentation','https://zeroheight.com']],
+ [['zeroheight, documentation','https://zeroheight.com'],['GitHub Primer','https://primer.style'],['Atlassian Design System','https://atlassian.design']]
+];
+var START_UX=`<h2>New here? Start with these</h2><ol><li><a href='https://behaviormodel.org' target='_blank' rel='noopener'>BJ Fogg’s Behavior Model</a>: a free, short explanation of why people act.</li><li><a href='https://lawsofux.com' target='_blank' rel='noopener'>Laws of UX</a>: a free quick reference for how people use interfaces.</li><li><a href='https://www.nngroup.com' target='_blank' rel='noopener'>Nielsen Norman Group</a>: free articles on research, layout and testing.</li><li>Designing for Behavior Change by Stephen Wendel: the CREATE Action Funnel comes from this book.</li></ol>`;
+var START_PD=`<h2>New here? Start with these</h2><ol><li>Inspired by Marty Cagan: how good product teams decide what to build.</li><li><a href='https://www.nngroup.com' target='_blank' rel='noopener'>Nielsen Norman Group</a>: free articles on research, usability and layout.</li><li><a href='https://lawsofux.com' target='_blank' rel='noopener'>Laws of UX</a>: a free quick reference for interface design.</li><li>Don’t Make Me Think by Steve Krug: a short, easy book on usability.</li></ol>`;
+var START_DS=`<h2>New here? Start with these</h2><ol><li><a href='https://atomicdesign.bradfrost.com' target='_blank' rel='noopener'>Atomic Design by Brad Frost</a>: free online book on building interfaces from small parts.</li><li><a href='https://m3.material.io' target='_blank' rel='noopener'>Material Design</a>: a large real-world design system to study.</li><li><a href='https://polaris.shopify.com' target='_blank' rel='noopener'>Shopify Polaris</a>: another public system with clear guidelines and components.</li></ol>`;
+var KEY="ux-roadmap-done",done={};
+try{done=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){done={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
+var root=document.getElementById("stages"),total=0,DATA=DATA_UX,RES=RES_UX,rid="ux";
+function K(k){return rid==="ux"?k:rid+":"+k}
+function build(){root.innerHTML="";total=0;DATA.forEach(function(s,si){
+  var li=document.createElement("li");li.className="stage";
+  var n=0;s.g.forEach(function(g){n+=g[1].length});total+=n;
+  var h='<span class="num" aria-hidden="true">'+(si+1)+'</span><details'+(si===0?' open':'')+'><summary><h2>'+s.t+'</h2><small data-c></small></summary><div class="body">';
+  s.g.forEach(function(g,gi){
+    h+='<div class="group"><h3>'+g[0]+'</h3><div class="chips">';
+    g[1].forEach(function(x,xi){h+='<button type="button" class="chip" data-k="'+si+"-"+gi+"-"+xi+'" aria-pressed="false"></button>'});
+    h+='</div></div>';
+  });
+  if(s.tip)h+='<p class="tip">'+s.tip+'</p>';
+  var r=RES[si];
+  if(r)h+='<div class="res"><h3>Where to read</h3><ul>'+r.map(function(x){return '<li>'+(x[1]?'<a href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+'</a>':x[0])+'</li>'}).join('')+'</ul></div>';
+  li.innerHTML=h+'</div></details>';
+  li.querySelectorAll(".chip").forEach(function(b){
+    var p=b.dataset.k.split("-");b.textContent=s.g[p[1]][1][p[2]];
+  });
+  li._n=n;root.appendChild(li);
+});}
+function render(){
+  var all=0;
+  root.querySelectorAll(".chip").forEach(function(b){
+    var on=!!done[K(b.dataset.k)];b.setAttribute("aria-pressed",on);if(on)all++;
+  });
+  root.querySelectorAll(".stage").forEach(function(li){
+    var c=li.querySelectorAll('.chip[aria-pressed="true"]').length;
+    li.querySelector("[data-c]").textContent=c+"/"+li._n;
+    li.classList.toggle("complete",c===li._n);
+  });
+  var pct=Math.round(all/total*100);
+  document.getElementById("fill").style.width=pct+"%";
+  document.getElementById("pb").setAttribute("aria-valuenow",pct);
+  document.getElementById("count").textContent=all+" of "+total+" done";
+}
+root.addEventListener("click",function(e){
+  var b=e.target.closest(".chip");if(!b)return;
+  var k=K(b.dataset.k);if(done[k])delete done[k];else done[k]=1;save();render();
+});
+document.getElementById("reset").addEventListener("click",function(){
+  if(Object.keys(done).length&&this.dataset.sure!=="1"){this.dataset.sure="1";this.textContent="Click again to reset";var t=this;setTimeout(function(){t.dataset.sure="";t.textContent="Reset"},3000);return}
+  Object.keys(done).forEach(function(k){if(rid==="ux"?k.indexOf(":")<0:k.indexOf(rid+":")===0)delete done[k]});save();render();this.dataset.sure="";this.textContent="Reset";
+});
+var ROADS={ux:{d:DATA_UX,r:RES_UX,s:START_UX,n:"UX Design"},pd:{d:DATA_PD,r:RES_PD,s:START_PD,n:"Product Design"},ds:{d:DATA_DS,r:RES_DS,s:START_DS,n:"Design System"}};
+var tabsEl=document.getElementById("tabs"),IC={ux:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',pd:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',ds:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'};
+Object.keys(ROADS).forEach(function(id){var b=document.createElement("button");b.type="button";b.className="tab";b.dataset.id=id;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[id]+'</svg><span>'+ROADS[id].n+'</span>';tabsEl.insertBefore(b,document.getElementById("nav-more"))});
+function show(id){
+  if(!ROADS[id])id="ux";
+  rid=id;DATA=ROADS[id].d;RES=ROADS[id].r;
+  build();document.getElementById("start").innerHTML=ROADS[id].s;
+  tabsEl.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.id===id)});
+  document.title=ROADS[id].n+" Roadmap";
+  render();
+}
+tabsEl.addEventListener("click",function(e){var b=e.target.closest(".tab");if(!b)return;show(b.dataset.id);try{history.replaceState(null,"","#"+b.dataset.id)}catch(x){}});
+show(location.hash.slice(1));
+</script>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},K="design-remind-time",LAST="design-remind-last";
+var t=$("rtime"),st=$("rstat");
+try{t.value=localStorage.getItem(K)||"09:00"}catch(e){}
+function p2(n){return(n<10?"0":"")+n}
+function ds(d,hm){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"T"+hm.replace(":","")+"00"}
+function endHm(hm){var a=hm.split(":"),m=(+a[0]*60+ +a[1]+30)%1440;return p2(Math.floor(m/60))+":"+p2(m%60)}
+var TITLE="Study design roadmap",DET="Open your Design Roadmaps page and tick off one new topic today.";
+function upd(){
+  var hm=t.value||"09:00",d=new Date();
+  try{localStorage.setItem(K,hm)}catch(e){}
+  $("gcal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(TITLE)+"&details="+encodeURIComponent(DET)+"&dates="+ds(d,hm)+"/"+ds(d,endHm(hm))+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY");
+}
+function ics(){
+  var hm=t.value||"09:00",d=new Date(),n=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Design Roadmaps//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:design-roadmap-daily@"+n,"DTSTAMP:"+n,"DTSTART:"+ds(d,hm),"DTEND:"+ds(d,endHm(hm)),"RRULE:FREQ=DAILY","SUMMARY:"+TITLE,"DESCRIPTION:"+DET,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+TITLE,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+t.addEventListener("change",upd);upd();
+function say(m){st.textContent=m}
+/* .ics download (only where the viewer allows it) */
+if(window.claude&&claude.use){claude.use("downloads").then(function(dl){
+  if(!dl)return;var b=$("ics");b.hidden=false;
+  b.addEventListener("click",function(){
+    dl.save({filename:"design-roadmap-daily.ics",data:ics()}).then(function(){say("Calendar file ready. Open it to add the daily event.")},function(e){say(e&&e.code==="declined"?"Download cancelled.":"Download not available here. Use the Google Calendar button.")});
+  });
+}).catch(function(){})}
+/* in-page notification while this page is open */
+function can(){return typeof Notification!=="undefined"}
+function fire(){
+  var day=new Date().toDateString();
+  try{if(localStorage.getItem(LAST)===day)return;localStorage.setItem(LAST,day)}catch(e){}
+  var o={body:DET,icon:"icon-192.png",badge:"favicon-48.png"};
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){return r.showNotification(TITLE,o)}).catch(function(){try{new Notification(TITLE,o)}catch(e){}})}
+  else{try{new Notification(TITLE,o)}catch(e){}}
+}
+$("notif").addEventListener("click",function(){
+  if(!can()){say("Notifications are not supported here. Use the calendar button for reminders.");return}
+  Notification.requestPermission().then(function(r){
+    say(r==="granted"?"On. You will be notified at "+t.value+" while this page is open. For reminders when it is closed, add it to your calendar.":"Notifications blocked. Use the calendar button instead.");
+  }).catch(function(){say("Could not ask for permission here. Use the calendar button.")});
+});
+setInterval(function(){
+  if(!can()||Notification.permission!=="granted")return;
+  var n=new Date(),a=(t.value||"09:00").split(":");
+  if(n.getHours()*60+n.getMinutes()>=+a[0]*60+ +a[1])fire();
+},30000);
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ===== Login + cloud sync (Supabase) ===== */
+var SUPABASE_URL="https://sbhaetxqpiwfwupmeklg.supabase.co";
+var SUPABASE_ANON_KEY="sb_publishable_CPrBbSb8D3YK4_ymv8ZB5w_xzLaunqY";
+(function(){
+var $=function(i){return document.getElementById(i)};
+var dlg=$("auth"),msg=$("amsg"),btn=$("authbtn");
+function say(m){msg.textContent=m}
+function open_(){say("");if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}
+$("aclose").onclick=function(){dlg.close()};
+var configured=SUPABASE_URL.indexOf("http")===0&&window.supabase;
+if(!configured){btn.onclick=function(){open_();$("aform").hidden=true;say("Login is not set up yet. Add your Supabase URL and key in index.html (see README).")};return}
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),user=null,timer=null,origSave=window.save;
+function ui(){
+  $("aform").hidden=!!user;$("aout").hidden=!user;$("atitle").textContent=user?"Your account":(mode==="login"?"Log in":"Create account");
+  btn.textContent=user?"Account":"Log in";
+  if(user)$("aaddr").textContent=user.email||"your account";
+}
+btn.onclick=function(){ui();open_()};
+function creds(){return{email:$("aemail").value.trim(),password:$("apass").value}}
+var mode="login";
+function setMode(m){mode=m;$("amain").textContent=m==="login"?"Log in":"Create account";$("aswitch").textContent=m==="login"?"New here? Create account":"Already have an account? Log in";$("atitle").textContent=user?"Your account":(m==="login"?"Log in":"Create account");$("apass").autocomplete=m==="login"?"current-password":"new-password";say("")}
+$("aswitch").onclick=function(){setMode(mode==="login"?"signup":"login")};
+$("amain").onclick=function(){var c=creds();
+  if(!c.email||!c.password){say("Enter email and password.");return}
+  if(mode==="login"){say("Logging in...");sb.auth.signInWithPassword(c).then(function(r){say(r.error?r.error.message:"");if(!r.error)dlg.close()});return}
+  if(c.password.length<6){say("Password needs 6 or more characters.");return}
+  say("Creating account...");sb.auth.signUp({email:c.email,password:c.password}).then(function(r){
+    if(r.error){say(r.error.message);return}
+    if(r.data.session){say("");dlg.close()}else say("Check your email and click the confirm link, then log in.")})};
+$("aforgot").onclick=function(){var e=$("aemail").value.trim();if(!e){say("Type your email first.");return}
+  sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname}).then(function(r){say(r.error?r.error.message:"Password reset email sent.")})};
+["aemail","apass"].forEach(function(i){$(i).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("amain").click()}})});
+$("alogout").onclick=function(){sb.auth.signOut().then(function(){dlg.close()})};
+function push(){
+  if(!user)return;clearTimeout(timer);
+  timer=setTimeout(function(){sb.from("progress").upsert({user_id:user.id,data:done,updated_at:new Date().toISOString()}).then(function(r){if(r.error)console.error(r.error.message)})},700);
+}
+window.save=function(){origSave();push()};
+function pull(){
+  sb.from("progress").select("data").eq("user_id",user.id).maybeSingle().then(function(r){
+    var remote=(r.data&&r.data.data)||{};
+    Object.keys(remote).forEach(function(k){done[k]=1});
+    origSave();render();push();
+  });
+}
+function setUser(u){var was=user&&user.id;user=u;ui();if(u&&u.id!==was)pull()}
+sb.auth.getSession().then(function(r){setUser(r.data.session&&r.data.session.user)});
+sb.auth.onAuthStateChange(function(_e,session){setUser(session&&session.user)});
+})();
+</script>
+<script>
+/* ===== app shell: views + titles ===== */
+(function(){
+var app=document.querySelector(".app"),more=document.getElementById("nav-more"),title=document.getElementById("rtitle"),content=document.querySelector(".content"),st=document.getElementById("stages");
+function toTop(){content.scrollTop=0;window.scrollTo(0,0)}
+function view(v){app.dataset.view=v;more.setAttribute("aria-pressed",v==="more"?"true":"false");toTop()}
+function upd(){title.textContent=ROADS[rid].n}
+var _show=window.show;
+window.show=function(id){_show(id);upd();view("road");st.classList.remove("pop");void st.offsetWidth;st.classList.add("pop")};
+more.addEventListener("click",function(){view("more")});
+addEventListener("hashchange",function(){var h=location.hash.slice(1);if(ROADS[h]&&h!==rid)show(h)});
+upd();
+})();
+/* ===== install as app ===== */
+(function(){
+var box=document.getElementById("install"),btn=document.getElementById("inst-btn"),tp=document.getElementById("inst-top"),txt=document.getElementById("inst-txt"),ev=null;
+if(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)return;
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(ios){txt.textContent="On iPhone or iPad: tap the Share button in Safari, then “Add to Home Screen”. It opens full screen like a normal app.";box.hidden=false}
+function done(){ev=null;btn.hidden=true;tp.hidden=true;box.hidden=true}
+function go(){if(!ev)return;ev.prompt();ev.userChoice.then(done,done)}
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;btn.hidden=false;tp.hidden=false;box.hidden=false});
+btn.addEventListener("click",go);tp.addEventListener("click",go);
+addEventListener("appinstalled",done);
+})();
+</script>
+<script>
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
