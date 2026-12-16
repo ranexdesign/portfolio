@@ -3,15 +3,19 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K='fitlog-v1',R=x=>Math.round(+x||0),r1=x=>Math.round((+x||0)*10)/10;
+/* sound effects: tiny WebAudio tones, no audio files. Always on (no setting). */
+const sfx=(()=>{let ctx;const T={tick:[[1400,0,.03,.05]],success:[[660,0,.12,.09],[880,.09,.2,.09],[1320,.18,.28,.07]],warn:[[200,0,.16,.1],[150,.12,.3,.1]]};
+  return k=>{try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=ctx||new A();if(ctx.state==='suspended')ctx.resume();
+    const t0=ctx.currentTime;for(const [f,d,e,v] of (T[k]||T.tick)){const o=ctx.createOscillator(),g=ctx.createGain();o.type=k==='warn'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(v,t0+d+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+e);o.connect(g).connect(ctx.destination);o.start(t0+d);o.stop(t0+e+.02)}}catch(x){}}})();
 /* haptics: Android uses vibrate(); iOS Safari 17.4+ taps via a hidden switch input */
 const haptic=(()=>{let l;const mk=()=>{const i=document.createElement('input');i.type='checkbox';i.id='hapi';i.setAttribute('switch','');l=document.createElement('label');l.htmlFor='hapi';l.append(i);l.style.cssText='position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';document.body.append(l)};
   const P={tick:8,success:[12,60,14],warn:[40]};
-  return k=>{try{if(navigator.vibrate){navigator.vibrate(P[k]||8);return}if(!l)mk();l.click();if(k==='success')setTimeout(()=>l.click(),90)}catch(e){}}})();
+  return k=>{sfx(k);try{if(navigator.vibrate){navigator.vibrate(P[k]||8);return}if(!l)mk();l.click();if(k==='success')setTimeout(()=>l.click(),90)}catch(e){}}})();
 let anim=true,wasOpen=false;
 /* region defaults: US/Liberia/Myanmar use imperial units; Australia/NZ label food in kJ */
 const REG=((navigator.language||'en-US').split('-')[1]||'').toUpperCase();
-const DEFCFG=()=>({key:'',model:'',provider:'gemini',units:['US','LR','MM'].includes(REG)?'imperial':'metric',energy:['AU','NZ'].includes(REG)?'kj':'kcal',online:true,lang:'en',country:REG||'ZZ'});
-const DEF=()=>({profile:null,plan:null,diary:{},acts:{},lifts:{},water:{},weights:[],recent:[],custom:[],cfg:DEFCFG()});
+const DEFCFG=()=>({key:'',model:'',provider:'',units:['US','LR','MM'].includes(REG)?'imperial':'metric',energy:['AU','NZ'].includes(REG)?'kj':'kcal',online:true,lang:'en',country:REG||'ZZ'});
+const DEF=()=>({profile:null,diary:{},acts:{},lifts:{},water:{},weights:[],recent:[],custom:[],plan:null,cfg:DEFCFG()});
 let S=DEF();try{const o=JSON.parse(localStorage.getItem(K)||'{}');Object.assign(S,o);S.cfg={...DEFCFG(),...(o.cfg||{})};S.custom=S.custom||[]}catch(e){}
 let askedPersist=false;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Could not save (storage full or blocked).')}
@@ -46,7 +50,7 @@ const SEX=[['Male','m'],['Female','f'],['Other / prefer not to say','x']];
 
 function calc(){const p=S.profile;if(!p)return null;
   const bmr=10*p.w+6.25*p.h-5*p.age+(p.sex==='m'?5:p.sex==='f'?-161:-78),maint=bmr*p.act;
-  const floor=p.sex==='m'?1500:1200,raw=S.plan&&S.plan.goal&&S.plan.kcal>0?S.plan.kcal:maint+p.adj;
+  const floor=p.sex==='m'?1500:1200,raw=maint+p.adj;
   return{bmr:R(bmr),maint:R(maint),goal:R(Math.max(floor,raw)),floored:raw<floor,floor,bmi:p.w/((p.h/100)**2)}}
 const bmiCat=b=>b<18.5?'Underweight':b<25?'Normal':b<30?'Overweight':'Obese';
 
@@ -84,21 +88,21 @@ function vToday(){
   const mc=(n,x,tg,col,i)=>{const l=tg-x;return `<div class="card mc"><b>${tg?R(Math.abs(l)):R(x)}g</b><span class="mu">${n} ${tg?(l<0?'over':'left'):'eaten'}</span>${ring(tg?x/tg:0,68,8,col,ic(i,20,col))}</div>`};
   const rows=[...L.map((e,i)=>({e,i,f:1})),...A.map((e,i)=>({e,i,f:0}))].sort((a,b)=>(b.e.t||'').localeCompare(a.e.t||''));
   const W={
-  plan:planHome(),
   hero:`<div class="card hero"><div><div class="num">${goal?fe(Math.abs(left)):fe(t.k)}</div><div class="mu" style="margin-top:8px;font-size:15px">${goal?(left<0?eU()+' over':eU()+' left'):eU()+' eaten'}</div></div>${ring(goal?t.k/goal:0,128,12,left<0?'var(--bad)':'var(--ink)',`<span class="fl">${ic('flame',24)}</span>`)}</div>`,
   macros:`<div class="macros">${mc('Protein',t.p,goal*.2/4,'var(--pr)','drum')}${mc('Carbs',t.c,goal*.5/4,'var(--cb)','leaf')}${mc('Fat',t.f,goal*.3/9,'var(--ft)','drop')}</div>`,
   week:`<div class="card lime"><div><span class="mu" style="color:inherit;opacity:.7">This week</span><b>${logged} of 7 days logged</b></div>${ring(logged/7,76,9,'var(--lime-d)',`<b style="font-size:22px">${logged}</b>`).replace('var(--track)','rgba(255,255,255,.55)')}</div>`,
   water:`<div class="card q"><div class="t"><span class="mu">Water</span><button class="plus ib" data-a="water" data-v="${wstep()}" aria-label="Add water" style="width:38px;height:38px">${ic('plus',18)}</button></div><b>${fwater(w)} <small>/ ${fwater(wg)} ${wunit()}</small></b></div>`,
+  plan:planHome(L),
   burn:`<div class="card q" data-a="tab" data-v="train"><div class="t"><span class="mu">Burned</span><span class="ib">${ic('flame',18,'#e8a317')}</span></div><b>${fe(burn)} <small>${eU()}</small></b></div>`,
   meals:`${MEALS.map(m=>`<div class="card meal"><div><b>${m}</b><div><span class="kb">${ic('flame',14,'#e8a317')}${fe(sum(L.filter(e=>e.meal===m)).k)} ${eU()}</span></div></div><button class="plus" data-a="add" data-v="${m}" aria-label="Add to ${m}">${ic('plus',22)}</button></div>`).join('')}`,
   recent:`<div class="sec">Recently logged</div>
-  ${rows.length?rows.map(({e,i,f})=>f?`<div class="log"><div class="tile">${esc((e.name[0]||'•').toUpperCase())}</div><div class="lb"><div class="ln"><span>${esc(e.name)}</span>${e.t?`<em>${e.t}</em>`:''}</div><div class="lk">${ic('flame',20)}<b>${fe(e.k)} ${eU()}</b></div><div class="lm">${e.q?`<span>${esc(e.q)}</span>`:(e.g?`<span>${fg(e.g)}</span>`:'')}<span>${ic('drum',14,'var(--pr)')}${R(e.p)}g</span><span>${ic('leaf',14,'var(--cb)')}${R(e.c)}g</span><span>${ic('drop',14,'var(--ft)')}${R(e.f)}g</span></div></div><button class="x" data-a="delf" data-v="${i}">Remove</button></div>`
-    :`<div class="log"><div class="tile a">${ic('dumb',30,'#fff')}</div><div class="lb"><div class="ln"><span>${esc(e.name)}</span>${e.t?`<em>${e.t}</em>`:''}</div><div class="lk">${ic('flame',20)}<b>${fe(e.kcal)} ${eU()}</b></div><div class="lm"><span>${ic('timer',14)}${e.min} mins</span></div></div><button class="x" data-a="delact" data-v="${i}">Remove</button></div>`).join(''):'<div class="card empty">Nothing logged yet. Tap + to add your first meal.</div>'}`
+  ${rows.length?rows.map(({e,i,f})=>f?`<div class="log" data-a="logdet" data-v="f${i}" role="button" tabindex="0" aria-label="Details: ${esc(e.name)}"><div class="tile">${esc((e.name[0]||'•').toUpperCase())}</div><div class="lb"><div class="ln"><span>${esc(e.name)}</span>${e.t?`<em>${e.t}</em>`:''}</div><div class="lk">${ic('flame',20)}<b>${fe(e.k)} ${eU()}</b></div><div class="lm">${e.q?`<span>${esc(e.q)}</span>`:(e.g?`<span>${fg(e.g)}</span>`:'')}<span>${ic('drum',14,'var(--pr)')}${R(e.p)}g</span><span>${ic('leaf',14,'var(--cb)')}${R(e.c)}g</span><span>${ic('drop',14,'var(--ft)')}${R(e.f)}g</span></div></div><button class="x" data-a="delf" data-v="${i}">Remove</button></div>`
+    :`<div class="log" data-a="logdet" data-v="a${i}" role="button" tabindex="0" aria-label="Details: ${esc(e.name)}"><div class="tile a">${ic('dumb',30,'#fff')}</div><div class="lb"><div class="ln"><span>${esc(e.name)}</span>${e.t?`<em>${e.t}</em>`:''}</div><div class="lk">${ic('flame',20)}<b>${fe(e.kcal)} ${eU()}</b></div><div class="lm"><span>${ic('timer',14)}${e.min} mins</span></div></div><button class="x" data-a="delact" data-v="${i}">Remove</button></div>`).join(''):'<div class="card empty">Nothing logged yet. Tap + to add your first meal.</div>'}`
   };
   const two=['water','burn'].filter(hwOn);
   return `<div class="gr"><span class="mu">${hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'}</span><b>${esc(nm||'Welcome')}</b></div>${strip()}
   ${c?'':`<div class="card"><h2>Set up your daily target</h2><p class="mu" style="margin-top:0">Add your age, height and weight to see how many calories you need.</p><button data-a="tab" data-v="me">Open profile</button></div>`}
-  ${['hero','macros','week'].filter(hwOn).map(k=>W[k]).join('')}${two.length?`<div class="two" style="grid-template-columns:${two.length>1?'1fr 1fr':'1fr'}">${two.map(k=>W[k]).join('')}</div>`:''}${['plan','meals','recent'].filter(hwOn).map(k=>W[k]).join('')}`;
+  ${['hero','macros','week'].filter(hwOn).map(k=>W[k]).join('')}${two.length?`<div class="two" style="grid-template-columns:${two.length>1?'1fr 1fr':'1fr'}">${two.map(k=>W[k]).join('')}</div>`:''}${['meals','plan','recent'].filter(hwOn).map(k=>W[k]).join('')}`;
 }
 
 
@@ -113,9 +117,11 @@ P.search[1]=P.search[0];P.bolt[1]=P.bolt[0];P.upload[1]=P.upload[0];
 const ymd=n=>{const d=new Date(cur+'T00:00:00');d.setDate(d.getDate()+n);return dk(d)};
 const defSv=it=>it.sv&&it.sv[0];
 const itemLine=it=>{const s=defSv(it);return s?`${fe(it.k*s.g/100)} ${eU()} · ${esc(s.n)}`:`${fe(it.k)} ${eU()} / 100 g`};
-const itemRow=(it,i)=>`<div class="it" data-a="pick" data-v="${i}" role="button" tabindex="0"><div>${esc(it.name)}${it.brand?` <span class="mu">· ${esc(it.brand)}</span>`:''}<div class="mu">${itemLine(it)}</div></div><span class="g">${ic('next',22)}</span></div>`;
-function statTxt(){const s=sheet&&sheet.st;
-  return s==='loading'?'Searching online…':s==='offline'?'Offline. Showing saved foods.':s==='error'?`Online search unavailable. Showing saved foods. <button class="x" data-a="retryq">Retry</button>`:''}
+const itemRow=(it,i)=>`<div class="it" data-a="pick" data-v="${i}" role="button" tabindex="0"><div>${esc(it.name)}${it.brand?` <span class="mu">· ${esc(it.brand)}</span>`:''}${it.src==='ai'?' <span class="aib">AI estimate</span>':''}<div class="mu">${itemLine(it)}</div></div><span class="g">${ic('next',22)}</span></div>`;
+function statTxt(){const s=sheet&&sheet.st,a=sheet&&sheet.sa;
+  const t=s==='loading'?'Searching online…':s==='offline'?'Offline. Showing saved foods.':s==='error'?`Online search unavailable. Showing saved foods. <button class="x" data-a="retryq">Retry</button>`:'';
+  const x=a==='loading'?'AI is helping…':a==='error'?'AI help unavailable.':'';
+  return [t,x].filter(Boolean).join(' ')}
 function resHTML(){
   if(!sheet)return'';
   const q=(form.q||'').trim();
@@ -126,7 +132,7 @@ function resHTML(){
   if(q.length>=1&&!/^\d{8,14}$/.test(q))return`<p class="mu">${sheet.st==='loading'?'':'No match yet. '}Try another word, or use <b>Quick add</b> / <b>My foods</b>.</p>`;
   const y=S.diary[ymd(-1)]||[],ym=y.filter(e=>e.meal===sheet.meal);
   return(ym.length?`<button class="s wide" data-a="copyy">Copy yesterday's ${esc(sheet.meal.toLowerCase())} (${ym.length})</button>`:'')+
-    (S.recent.length?`<h2 style="margin-top:14px">Recent</h2>`+S.recent.map((e,i)=>`<div class="it"><div>${esc(e.name)}<div class="mu">${e.q?esc(e.q)+' · ':''}${fe(e.k)} ${eU()}</div></div><button class="g" data-a="readd" data-v="${i}" aria-label="Add again">${ic('plus',22)}</button></div>`).join(''):'<p class="note">Type a food name, or tap the camera to photograph your meal. Common foods work offline.</p>')+sugHTML()}
+    (S.recent.length?`<h2 style="margin-top:14px">Recent</h2>`+S.recent.map((e,i)=>`<div class="it"><div>${esc(e.name)}<div class="mu">${e.q?esc(e.q)+' · ':''}${fe(e.k)} ${eU()}</div></div><button class="g" data-a="delrecent" data-v="${i}" aria-label="Remove from recent">${ic('close',20)}</button><button class="g" data-a="readd" data-v="${i}" aria-label="Add again">${ic('plus',22)}</button></div>`).join('')+`<button class="x wide" data-a="clrrecent" style="margin-top:6px">Clear all recent</button>`:'<p class="note">Type a food name, or tap the camera to photograph your meal. Common foods work offline.</p>')+sugHTML()}
 function paint(){const r=$('#res'),s=$('#stat');if(r)r.innerHTML=resHTML();if(s)s.innerHTML=statTxt()}
 function pickHTML(){
   const p=pick,sv=(p.sv||[]).map(s=>[s.n,s.g]),un=[...sv,...(U()?[['oz',OZ],['g',1]]:[['g',1],['oz',OZ]])];
@@ -148,8 +154,6 @@ const TR={
  es:{'Home':'Inicio','Progress':'Progreso','Train':'Entreno','Profile':'Perfil','Statistics':'Estadísticas','Training':'Entrenamiento','Search':'Buscar','Quick add':'Añadir rápido','My foods':'Mis alimentos','AI':'IA','Add to':'Añadir a','Close':'Cerrar','Cancel':'Cancelar','Camera':'Cámara','Choose photo':'Elegir foto','Estimate & add':'Estimar y añadir','Search any food':'Busca cualquier alimento','Menu':'Menú','Language':'Idioma','Details':'Datos','Suggestions':'Ideas','Your name':'Tu nombre','Age':'Edad','Sex (for the formula)':'Sexo (para la fórmula)','Weight':'Peso','Save':'Guardar','Saved':'Guardado','Country':'País','Popular here':'Populares en tu país','Popular in':'Populares en','Tap a food to search it.':'Toca un alimento para buscarlo.','Menus and main screens are translated. Food names stay in English; names like roti, dal and chawal work in search.':'Los menús y pantallas principales están traducidos. Los nombres de alimentos siguen en inglés.','Activity level and goal are in the Profile tab.':'El nivel de actividad y el objetivo están en la pestaña Perfil.'}
 };
 const tr=s=>(TR[S.cfg.lang]&&TR[S.cfg.lang][s])||s;
-Object.assign(TR.hi,{'Diet plan':'डाइट प्लान',"Today's plan":'आज का प्लान','Plan for this day':'इस दिन का प्लान'});
-Object.assign(TR.es,{'Diet plan':'Plan de dieta',"Today's plan":'Plan de hoy','Plan for this day':'Plan de este día'});
 const COUNTRIES=[['IN','India'],['PK','Pakistan'],['BD','Bangladesh'],['NP','Nepal'],['US','United States'],['CA','Canada'],['GB','United Kingdom'],['AU','Australia'],['NZ','New Zealand'],['AE','UAE / Gulf'],['MX','Mexico'],['BR','Brazil'],['JP','Japan'],['CN','China'],['DE','Germany'],['FR','France'],['IT','Italy'],['ES','Spain'],['ZZ','Other']];
 const CGRP={IN:'in',PK:'in',BD:'in',NP:'in',US:'us',CA:'us',GB:'uk',AU:'uk',NZ:'uk',AE:'me',MX:'lat',BR:'lat',JP:'as',CN:'as',DE:'eu',FR:'eu',IT:'eu',ES:'eu'};
 const SUG={
@@ -192,7 +196,7 @@ function sugList(q){const r=sugFit(q);
 function sugHTML(){const r=sugFit(''),L=r.list.slice(0,6);return L.length?`<h2 style="margin-top:14px">${tr('Suggestions')}</h2>`+sugHead(r.cl,'')+L.map(x=>sugRow(x,'sugg',r.cl)).join(''):''}
 function vMenu(){
   const sec=sheet.sec||'lang',p=S.profile||{},imp=U(),ft=p.h?cmToFtIn(p.h):['',''];
-  const tabs=[['lang','Language'],['basic','Details'],['plan','Diet plan'],['foods','Suggestions']].map(([k,l])=>`<button class="${sec===k?'on':''}" data-a="msec" data-v="${k}">${tr(l)}</button>`).join('');
+  const tabs=[['lang','Language'],['basic','Details'],['foods','Suggestions']].map(([k,l])=>`<button class="${sec===k?'on':''}" data-a="msec" data-v="${k}">${tr(l)}</button>`).join('');
   let b='';
   if(sec==='lang'){
     b=LANGS.map(([k,l])=>`<div class="it" data-a="lang" data-v="${k}" role="button" tabindex="0"><div>${l}</div>${(S.cfg.lang||'en')===k?'<b aria-label="selected">✓</b>':''}</div>`).join('')+`<p class="note">${tr('Menus and main screens are translated. Food names stay in English; names like roti, dal and chawal work in search.')}</p>`;
@@ -201,16 +205,45 @@ function vMenu(){
     b=`<input data-k="name" placeholder="${tr('Your name')}" value="${v('name',p.name)}"><div class="row"><label class="fld">${tr('Age')}<input data-k="age" type="number" inputmode="numeric" value="${v('age',p.age)}"></label><label class="fld">${tr('Sex (for the formula)')}<select data-k="sex">${opts(SEX,form.sex??p.sex)}</select></label></div>
     <div class="row"><label class="fld">${tr('Weight')} (${wU()})<input data-k="w" type="number" inputmode="decimal" value="${v('w',p.w?r1(wOut(p.w)):'')}"></label>${imp?'':hgt}</div>${imp?hgt:''}
     <button class="wide" data-a="msave">${tr('Save')}</button>${msg?`<p class="err">${esc(msg)}</p>`:''}<p class="note">${tr('Activity level and goal are in the Profile tab.')}</p>`;
-  }else if(sec==='plan'){
-    b=vPlan();
   }else{
     b=`<label class="fld">${tr('Country')}<select data-k="cty">${opts(COUNTRIES.map(([k,l])=>[l,k]),ctry())}</select></label><input data-k="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search foods, e.g. paneer, chicken, rice" value="${v('sq')}"><div id="sres">${sugList(form.sq)}</div>`;
   }
   const nm=(p.name||'').trim();
   return `<div class="sh" role="dialog" aria-modal="true" aria-label="${tr('Menu')}"><div class="hd"><span class="av sm">${esc((nm[0]||'S').toUpperCase())}</span><b>${esc(nm||'SPOON')}</b><button class="g" data-a="close">${tr('Close')}</button></div><div class="tabs">${tabs}</div>${b}</div>`}
 
+/* ---------- Log item details ---------- */
+function vDetail(){
+  const {k,i}=sheet.det,food=k==='f',e=food?(S.diary[cur]||[])[i]:(S.acts[cur]||[])[i];
+  if(!e)return'';
+  const parts=String(e.name||'').split(' · '),title=parts[0],brand=parts.slice(1).join(' · ');
+  const when=new Date(cur+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+  const meta=[food?e.meal:'Activity',when,e.t].filter(Boolean).map(esc).join(' · ');
+  const head=`<div class="hd"><b>${tr('Details')}</b><button class="g" data-a="close">${tr('Close')}</button></div><div class="dt"><div class="${food?'tile':'tile a'}">${food?esc((title[0]||'•').toUpperCase()):ic('dumb',30,'#fff')}</div><div class="dn"><b>${esc(title)}</b>${brand?`<div class="mu">${esc(brand)}</div>`:''}<div class="mu">${meta}</div></div></div>`;
+  let body;
+  if(food){
+    const pk=(+e.p||0)*4,ck=(+e.c||0)*4,fk=(+e.f||0)*9,tot=pk+ck+fk,pc=x=>tot?Math.round(x/tot*100):0;
+    const mrow=(l,g,ico,col,kc)=>`<div class="dm"><span class="dl">${ic(ico,16,col)}${l}</span><b>${r1(g)} g</b><div class="bar"><i style="width:${pc(kc)}%;background:${col}"></i></div><small>${pc(kc)}%</small></div>`;
+    const per=+e.g>0?`<div class="dr"><span>Per 100 g</span><b>${fe(e.k/e.g*100)} ${eU()} · P ${r1(e.p/e.g*100)} · C ${r1(e.c/e.g*100)} · F ${r1(e.f/e.g*100)}</b></div>`:'';
+    body=`<div class="card dk"><div class="num">${fe(e.k)}</div><div class="mu">${eU()}</div></div>
+    <div class="dr"><span>Amount</span><b>${e.q?esc(e.q):(+e.g>0?fg(e.g):'1 serving')}</b></div>
+    ${+e.g>0&&e.q?`<div class="dr"><span>Weight</span><b>${fg(e.g)}</b></div>`:''}
+    <div class="dr"><span>Meal</span><b>${esc(e.meal||'')}</b></div>
+    <div class="dr"><span>Logged at</span><b>${esc(e.t||'')||'-'}</b></div>
+    <div class="sec" style="margin:14px 0 6px">Macros</div>
+    ${mrow('Protein',e.p,'drum','var(--pr)',pk)}${mrow('Carbs',e.c,'leaf','var(--cb)',ck)}${mrow('Fat',e.f,'drop','var(--ft)',fk)}${per}
+    <div class="dact"><button class="wide" data-a="detadd">Add again</button><button class="s wide" data-a="detdel">Remove</button></div>`;
+  }else{
+    body=`<div class="card dk"><div class="num">${fe(e.kcal)}</div><div class="mu">${eU()} burned</div></div>
+    <div class="dr"><span>Duration</span><b>${e.min} mins</b></div>
+    <div class="dr"><span>Logged at</span><b>${esc(e.t||'')||'-'}</b></div>
+    <div class="dact"><button class="s wide" data-a="detdel">Remove</button></div>`;
+  }
+  return `<div class="sh" role="dialog" aria-modal="true" aria-label="${esc(title)}">${head}${body}</div>`;
+}
+
 function vSheet(){
   if(sheet.menu)return vMenu();
+  if(sheet.det)return vDetail();
   if(sheet.cam)return `<div class="sh" role="dialog" aria-modal="true" aria-label="Take a photo"><div class="hd"><b>Take a photo</b><button class="g" data-a="stopcam">${tr('Cancel')}</button></div><div class="cam"><video id="cam" playsinline muted autoplay></video></div><p class="note">Point the camera at your plate, then tap Capture.</p><button class="wide" data-a="shoot">Capture</button></div>`;
   const m=sheet.mode;let b='';
   const T=[['search','Search'],['quick','Quick add']];T.push(['ai','AI']);
@@ -227,7 +260,7 @@ function vSheet(){
     <button data-a="savemine" class="wide">Save food</button>`+
     (S.custom.length?`<h2 style="margin-top:16px">Your foods</h2>`+S.custom.map((x,i)=>`<div class="it"><div data-a="pickmine" data-v="${i}" role="button" tabindex="0">${esc(x.name)}<div class="mu">${fe(x.k)} ${eU()} / 100 g</div></div><button class="x" data-a="delmine" data-v="${i}" aria-label="Delete ${esc(x.name)}">${ic('close',18)}</button></div>`).join(''):'');
   }else{
-    if(!S.cfg.key){b=`<div class="card"><b>Add an AI key to use this</b><p class="mu" style="margin:6px 0 12px">Photograph or describe a meal and an AI model estimates calories and macros. Paste your own API key once; it stays on this device.</p><button class="wide" data-a="gokey">Add API key</button></div>`}else{
+    if(!aiReady()){b=`<div class="card"><b>Add an AI key to use this</b><p class="mu" style="margin:6px 0 12px">Photograph or describe a meal and an AI model estimates calories and macros. Paste your own API key once; it stays on this device.</p><button class="wide" data-a="gokey">Add API key</button></div>`}else{
     const pair=()=>`<div class="pair"><button class="s" data-a="camera">${ic('cam',20)}${tr('Camera')}</button><button class="s" data-a="photo">${tr('Choose photo')}</button></div>`;
     b=`${pair()}${sheet.img?`<div class="ph"><img src="${sheet.img}" alt="Meal photo"><button class="x" data-a="rmphoto">Remove</button></div>`:''}<textarea data-k="t" rows="3" placeholder="${sheet.img?'Optional note, e.g. 2 rotis, less oil':'Describe your meal, e.g. chicken salad and a bagel'}">${v('t')}</textarea>
       <button data-a="ai" class="wide" ${sheet.busy?'disabled':''}>${sheet.busy?'Estimating…':tr('Estimate & add').replace('&','&amp;')}</button>
@@ -245,13 +278,33 @@ function onQuery(){
   sheet.nf=null;sheet.err='';sheet.errCode='';sheet.busy=false;sheet.st='';
   if(/^\d{8,14}$/.test(q)){res=[];paint();qT=setTimeout(()=>lookBarcode(q),200);return}
   res=q?FoodDB.local(q):[];
-  if(q.length>=3){sheet.st=navigator.onLine===false?'offline':'loading';if(sheet.st==='loading')qT=setTimeout(()=>remote(q),350)}
+  sheet.aiR=[];clearTimeout(aiT);sheet.sa='';
+  if(q.length>=2){sheet.st='loading';qT=setTimeout(()=>remote(q),300);aiSearch(q,qSeq)}
   paint()}
+/* AI helper: when an API key is set, ask the AI for matching foods while the online search runs (cached per query) */
+const aiCache=new Map();let aiT=0;
+function aiSearch(q,my){
+  if(!aiReady()||q.length<3)return;
+  sheet.sa='loading';
+  aiT=setTimeout(async()=>{
+    try{
+      const ck=provOf()+'|'+q.toLowerCase();let items=aiCache.get(ck);
+      if(!items){
+        const P='You are a nutrition database inside a calorie tracker. The person is typing a food name: "'+q.replace(/"/g,"'")+'". Return up to 4 REAL edible foods or drinks they most likely mean (typical for locale '+(navigator.language||'en')+'), with values PER 100 g. STRICT RULES: only include things people actually eat or drink. If the text is not a food or drink (an object, a person, a place, gibberish, a random word, a sentence that is not about food), return exactly {"items":[]}. Never invent nutrition values for non-food things. Reply with ONLY JSON, no other text: {"items":[{"name":string,"edible":true,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"serving":string,"serving_g":number}]}';
+        const txt=await callAI(P,'');
+        const a=JSON.parse(txt.replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```json|```/g,'').trim()).items||[];
+        items=a.filter(i=>i&&i.name&&i.edible===true&&isFinite(+i.kcal)&&+i.kcal>=0&&+i.kcal<=900&&(+i.protein_g||0)+(+i.carbs_g||0)+(+i.fat_g||0)<=101).slice(0,4).map((i,n)=>({id:'ai'+n,code:'',name:String(i.name).trim(),brand:'',k:+i.kcal,p:+i.protein_g||0,c:+i.carbs_g||0,f:+i.fat_g||0,sv:(+i.serving_g>0&&+i.serving_g<=2000)?[{n:String(i.serving||'1 serving'),g:+i.serving_g}]:[],src:'ai'}));
+        aiCache.set(ck,items);
+      }
+      if(my!==qSeq||!sheet)return;
+      sheet.aiR=items;sheet.sa='';res=[...res.filter(x=>x.src!=='ai'),...items];
+    }catch(e){if(my!==qSeq||!sheet)return;sheet.sa='error'}
+    paint()},800)}
 async function remote(q){
   const my=qSeq;qAC=new AbortController();
   try{
     const r=await FoodDB.online(q,qAC.signal);if(my!==qSeq||!sheet)return;
-    const seen=new Set(res.map(x=>x.code||x.id));res=[...res,...r.filter(x=>!seen.has(x.code||x.id))].slice(0,40);sheet.st='';
+    const base=res.filter(x=>x.src!=='ai'),seen=new Set(base.map(x=>x.code||x.id));res=[...base,...r.filter(x=>!seen.has(x.code||x.id))].slice(0,40).concat(sheet.aiR||[]);sheet.st='';
   }catch(e){if(e.name==='AbortError'&&my!==qSeq)return;if(my!==qSeq||!sheet)return;sheet.st=navigator.onLine===false?'offline':'error'}
   paint()}
 async function lookBarcode(code){
@@ -262,36 +315,54 @@ async function lookBarcode(code){
 
 const PROV={
   gemini:{name:'Google Gemini',model:'gemini-flash-lite-latest'},
+  ollama:{name:'Ollama Cloud',model:'qwen3-vl:235b'},
+  xai:{name:'xAI Grok',model:'grok-4-fast'},
   groq:{name:'Groq',model:'qwen/qwen3.6-27b'},
   anthropic:{name:'Anthropic Claude',model:'claude-haiku-5-5'}
 };
 
-const provOf=()=>S.cfg.provider||(String(S.cfg.key).startsWith('sk-ant')?'anthropic':'gemini');
+/* Built-in AI: SPOON's keys live on a small server (see worker.js), never in this file.
+   Paste your deployed Worker URL below. Leave '' to require each user's own key. */
+const PROXY_URL='';
+const PROXY_PROVS=['gemini','xai'];
+const DEFAULT_PROV='ollama'; // built-in AI starts on Ollama Cloud; users can switch or use their own key in Profile → AI
+const MODELS={ollama:['qwen3-vl:235b','gpt-oss:120b'],gemini:['gemini-flash-lite-latest','gemini-flash-latest'],xai:['grok-4-fast','grok-4'],groq:['qwen/qwen3.6-27b'],anthropic:['claude-haiku-5-5','claude-sonnet-5-5']};
+/* Built-in keys: visible to anyone who views this file. Set a spending limit on each key's account. */
+const BUILTIN_KEYS={ollama:'bc3a1f13654a40cbbcf3857248e452e8.tti55Bks7MjjOK5hV3QaKb3r',xai:'',gemini:''};
+const HAS_DEFAULT=()=>!!(PROXY_URL||BUILTIN_KEYS.ollama||BUILTIN_KEYS.xai||BUILTIN_KEYS.gemini);
+const aiReady=()=>!!(S.cfg.key||HAS_DEFAULT());
+const provOf=()=>S.cfg.provider||(!S.cfg.key&&HAS_DEFAULT()?DEFAULT_PROV:String(S.cfg.key).startsWith('sk-ant')?'anthropic':'gemini');
 const modelOf=p=>{const m=(S.cfg.model||'').trim();return m&&(p==='anthropic'||!/^claude/i.test(m))?m:PROV[p].model};
-async function callAI(prompt,img,opt={}){
-  const p=provOf(),m=modelOf(p),k=S.cfg.key,b64=img?img.split(',')[1]:'',mime=img?(img.slice(5,img.indexOf(';'))||'image/jpeg'):'';let r,j;
+async function callAI(prompt,img){
+  let p=provOf();if(!S.cfg.key&&!PROXY_URL&&!BUILTIN_KEYS[p])p=DEFAULT_PROV;const m=modelOf(p),k=S.cfg.key||BUILTIN_KEYS[p]||'',b64=img?img.split(',')[1]:'',mime=img?((img.match(/^data:([^;]+)/)||[])[1]||'image/jpeg'):'',isPdf=mime==='application/pdf';let r,j;
+  if(isPdf&&(p==='groq'||p==='xai'||p==='ollama'))throw new Error(PROV[p].name+' cannot read PDFs. Choose Gemini.');
+  if(!k&&PROXY_URL){
+    const pp=PROXY_PROVS.includes(p)?p:DEFAULT_PROV,mm=PROXY_PROVS.includes(p)?m:PROV[pp].model;
+    r=await fetch(PROXY_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:pp,model:mm,prompt,img:img||''})});
+    j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI service error '+r.status));
+    return j.text||'';
+  }
   if(p==='gemini'){
-    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{parts:[{text:prompt},...(b64?[{inlineData:{mimeType:mime,data:b64}}]:[])]}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:opt.max||2048}})});
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{parts:[{text:prompt},...(b64?[{inlineData:{mimeType:mime,data:b64}}]:[])]}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:8192}})});
     j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
     return(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');
   }
-  if(p==='groq'){
-    if(mime==='application/pdf')throw new Error('Groq cannot read PDFs. Upload a photo or paste the text, or pick Gemini or Claude under Profile → AI.');
-    r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+k},body:JSON.stringify({model:m,temperature:.2,max_tokens:opt.max||2000,response_format:{type:'json_object'},messages:[{role:'user',content:b64?[{type:'text',text:prompt},{type:'image_url',image_url:{url:img}}]:prompt}]})});
+  if(p==='groq'||p==='xai'||p==='ollama'){
+    r=await fetch(p==='ollama'?'https://ollama.com/v1/chat/completions':p==='xai'?'https://api.x.ai/v1/chat/completions':'https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+k},body:JSON.stringify({model:m,temperature:.2,max_tokens:6000,response_format:{type:'json_object'},messages:[{role:'user',content:b64?[{type:'text',text:prompt},{type:'image_url',image_url:{url:img}}]:prompt}]})});
     j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
     return j.choices?.[0]?.message?.content||'';
   }
-  r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:opt.max||1000,messages:[{role:'user',content:b64?[{type:mime==='application/pdf'?'document':'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:prompt}]:prompt}]})});
+  r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:4096,messages:[{role:'user',content:b64?[{type:isPdf?'document':'image',source:{type:'base64',media_type:mime,data:b64}},{type:'text',text:prompt}]:prompt}]})});
   j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
   return j.content.map(x=>x.text||'').join('');
 }
 async function ai(){
   const t=(form.t||'').trim(),img=sheet.img||'';if(!t&&!img)return;sheet.busy=true;sheet.err='';render();
-  const P='You are a nutrition expert. Estimate calories and macros for each food in this meal using typical portions (assume typical portions for the region with locale code '+(navigator.language||'en')+' when unclear). '+(img?'The meal is shown in the attached photo: identify each food and judge the portion size from the photo. ':'')+'Always report grams for macros and kcal for energy, whatever units the person uses. Reply with ONLY JSON, no other text: {"items":[{"name":string,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number}]}. '+(t?'Meal description: '+t:'');
+  const P='You are a nutrition expert. Estimate calories and macros for each food in this meal using typical portions (assume typical portions for the region with locale code '+(navigator.language||'en')+' when unclear). '+(img?'The meal is shown in the attached photo: identify each food and judge the portion size from the photo. ':'')+'Only include real edible foods or drinks. If the text or photo contains no food or drink (an object like a keyboard, gibberish, or anything not eaten), reply with exactly {\"items\":[]}. Never invent calories for non-food things. Always report grams for macros and kcal for energy, whatever units the person uses. Reply with ONLY JSON, no other text: {"items":[{"name":string,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number}]}. '+(t?'Meal description: '+t:'');
   try{
     const txt=await callAI(P,img);
     const items=JSON.parse(txt.replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```json|```/g,'').trim()).items;
-    if(!items?.length)throw new Error('No foods found');
+    if(!items?.length)throw new Error('No food found in that. Try describing something edible.');
     pushFood(items.map(i=>({meal:sheet.meal,name:String(i.name||t||'Meal'),k:+i.kcal||0,p:+i.protein_g||0,c:+i.carbs_g||0,f:+i.fat_g||0})));
   }catch(e){sheet.busy=false;sheet.err='AI failed: '+e.message;haptic('warn');render()}
 }
@@ -319,150 +390,6 @@ function shoot(){
   cv.width=Math.round(vd.videoWidth*k);cv.height=Math.round(vd.videoHeight*k);cv.getContext('2d').drawImage(vd,0,0,cv.width,cv.height);
   sheet.img=cv.toDataURL('image/jpeg',.82);stopCam();sheet.cam=false;sheet.mode='ai';sheet.err='';
 }
-
-/* ---------- Diet plan: upload a photo, PDF or text. AI (or a simple local parser for text) turns it into meals you can log in one tap ---------- */
-/* S.plan = {name,notes,kcal,stated,goal,at,days:{all|0..6:[{meal,name,q,k,p,c,f}]}}   (0 = Sunday; "all" = same every day; always kcal and grams) */
-const WDN=['sun','mon','tue','wed','thu','fri','sat'];
-const wdName=i=>new Date(2024,0,7+i).toLocaleDateString(undefined,{weekday:'short'});   // 7 Jan 2024 was a Sunday
-const wdOf=d=>new Date(d+'T00:00:00').getDay();
-const mealOf=m=>{m=String(m||'').toLowerCase();return /snack|mid[- ]?(morning|evening)|pre[- ]|post[- ]|tea|evening|bed|early/.test(m)?'Snack':/lunch|mid[- ]?day|noon/.test(m)?'Lunch':/dinner|supper/.test(m)?'Dinner':/break|morning/.test(m)?'Breakfast':'Snack'};
-const dayKey=s=>{s=String(s??'').toLowerCase().trim();if(!s||/^(all|daily|every|each|any)/.test(s))return'all';const n=s.match(/^day\s*([1-7])$/);if(n)return String(+n[1]%7);const i=WDN.indexOf(s.slice(0,3));return i<0?null:String(i)};
-const avgK=days=>{const t=Object.values(days).map(a=>sum(a).k).filter(x=>x>0);return t.length?R(t.reduce((a,b)=>a+b,0)/t.length):0};
-const curPlanItems=()=>S.plan?(S.plan.days[wdOf(cur)]||S.plan.days.all||[]):[];
-const planKey=i=>i.meal+'|'+i.name;
-const fileURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not read that file.'));r.readAsDataURL(f)});
-const parseJSON=t=>{t=String(t).replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('The AI did not return a plan. Try again or use a clearer photo.');return JSON.parse(t.slice(a,b+1))};
-
-function planPrompt(){
-  return 'You read diet plans. The attached photo, PDF or text is a diet or meal plan, often from a dietitian. Extract it so a calorie tracker can log from it. '
-  +'Keep the plan\'s own foods, order and quantities; never invent or change meals. Use calories and macros printed in the plan when present; otherwise estimate typical values for the stated quantity (assume the region of locale code '+(navigator.language||'en')+' when unclear). '
-  +'Map every meal to exactly one of Breakfast, Lunch, Dinner or Snack (mid-morning, evening, pre/post-workout and bedtime items are Snack). '
-  +'If the plan is the same every day, return a single entry with "day":"all". If it differs by weekday, return one entry per weekday using mon, tue, wed, thu, fri, sat, sun ("Day 1" to "Day 7" mean mon to sun in order). '
-  +'One item per food or dish, with the quantity as written (for example "2 rotis" or "1 bowl"). Energy in kcal, macros in grams. '
-  +'Reply with ONLY JSON, no other text: {"title":string,"daily_kcal":number or null (only if the plan states a daily target),"notes":string (short instructions such as water or supplements, empty if none),"days":[{"day":string,"items":[{"meal":string,"name":string,"quantity":string,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number}]}]}.'}
-
-function normPlan(j){
-  const days={},cl=(x,m)=>Math.min(m,Math.max(0,+x||0));
-  (Array.isArray(j&&j.days)?j.days:[]).forEach(d=>{
-    const key=dayKey(d&&d.day);if(key==null)return;
-    const items=(Array.isArray(d.items)?d.items:[]).map(i=>({meal:mealOf(i.meal),name:String(i.name||'').trim().slice(0,80),q:String(i.quantity||i.q||'').trim().slice(0,40),k:cl(i.kcal??i.k,5000),p:cl(i.protein_g??i.p,500),c:cl(i.carbs_g??i.c,1000),f:cl(i.fat_g??i.f,500)})).filter(i=>i.name);
-    if(items.length)days[key]=(days[key]||[]).concat(items).slice(0,150)});
-  if(!Object.keys(days).length)throw new Error('No meals found in that file. Try a clearer photo, or paste the text instead.');
-  const stated=+j.daily_kcal>0;
-  return{name:String(j.title||'My diet plan').trim().slice(0,60)||'My diet plan',notes:String(j.notes||'').trim().slice(0,400),kcal:stated?R(Math.min(+j.daily_kcal,6000)):avgK(days),stated,goal:false,at:Date.now(),days}}
-
-/* No AI key: read plain text line by line ("Breakfast: 2 roti, 1 katori dal") and match foods from SPOON's own list. The review step shows what matched. */
-function localPlan(text){
-  const days={},WDR=/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*$/i,MLR=/^(breakfast|brunch|lunch|dinner|supper|snacks?|(mid[- ]?)?(morning|evening|day)|pre[- ]?workout|post[- ]?workout|tea|bed ?time)\b/i,UNIT=/^(cups?|katoris?|bowls?|glass(?:es)?|slices?|pieces?|pcs?|tbsp|tsp|scoops?|small|medium|large)\s+(of\s+)?/i,SPLIT=/\s*;\s*|\s*\+\s*|,\s*(?![^()]*\))/;
-  let day='all',meal='Breakfast',target=0,seen=false;
-  const lead=l=>{const m=String(l).match(/^(\d+(?:\.\d+)?)(?:\/(\d+))?/);return m?(m[2]?m[1]/m[2]:+m[1]):1};
-  const perUnit=(hit,uw,word)=>{const sv=(hit.sv||[]).filter(s=>!/^\d+\s*(g|ml)\b/i.test(s.n)),
-    pk=(uw&&sv.find(s=>s.n.toLowerCase().includes(uw)))||(word&&sv.find(s=>s.n.toLowerCase().includes(word)))||sv[0];return pk?pk.g/lead(pk.n):100};
-  const item=s=>{
-    let kc=0;const km=s.match(/(\d+(?:\.\d+)?)\s*k?cal/i);if(km){kc=+km[1];s=s.replace(km[0],' ')}
-    s=s.replace(/[()\[\]]/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–:]+|[\s\-–:]+$/g,'');if(!s||s.length>80)return null;
-    const m=s.match(/^(\d+(?:\.\d+)?(?:\/\d+)?)\s*(?:(g|gm|gms|grams?|ml)\b)?\s*(?:of\s+)?(.*)$/i);
-    let n=1,gram=false,rest=s,q='';
-    if(m&&m[3]){n=m[1].includes('/')?m[1].split('/').reduce((a,b)=>a/b):+m[1];gram=!!m[2];rest=m[3];q=m[1]+(m[2]?' '+m[2]:'')}
-    const um=rest.match(UNIT),uw=um?um[1].toLowerCase().replace(/(es|s)$/,''):'';rest=rest.replace(UNIT,'');if(!rest)return null;
-    const cand=FoodDB.local(rest,6);let hit=(/raw|dry|uncooked/i.test(rest)?null:cand.find(x=>/cooked|boiled/i.test(x.name)))||cand[0]||null;
-    let g=hit?(gram?n:n*perUnit(hit,uw,rest.toLowerCase().split(' ')[0].replace(/s$/,''))):0;if(g>1500){hit=null;g=0}
-    const f=g/100;
-    return{meal,name:rest.charAt(0).toUpperCase()+rest.slice(1),quantity:q,kcal:kc||(hit?hit.k*f:0),protein_g:hit?hit.p*f:0,carbs_g:hit?hit.c*f:0,fat_g:hit?hit.f*f:0}};
-  const put=it=>{if(it)(days[day]=days[day]||[]).push(it)};
-  for(const raw of String(text).split(/\r?\n/)){
-    const ln=raw.replace(/^[\s\-*•·>]+/,'').trim();if(!ln)continue;
-    const head=ln.replace(/[:\-–]+$/,'').trim();
-    if(/^day\s*[1-7]$/i.test(head)||WDR.test(head)){day=dayKey(head)||day;seen=true;continue}
-    const tm=ln.match(/^(total|target|daily)[^\d]*(\d{3,5})\s*k?cal/i);if(tm){target=+tm[2];continue}
-    if(/^(notes?|tips?|water|hydration|avoid)\b/i.test(ln))continue;
-    const mh=ln.match(MLR);
-    if(mh)seen=true;
-    if(!seen)continue;
-    if(mh){meal=mealOf(mh[0]);const ci=ln.indexOf(':');
-      let rest=ci>=0&&ci<45?ln.slice(ci+1):ln.slice(mh[0].length);
-      if(/^[\s\d:.apm\-–()]*$/i.test(rest))rest='';
-      rest.split(SPLIT).forEach(s=>put(item(s)));continue}
-    ln.split(SPLIT).forEach(s=>put(item(s)))}
-  const arr=Object.entries(days).map(([d,items])=>({day:d==='all'?'all':WDN[d],items}));
-  if(!arr.length)throw new Error('No meals found. Put each meal on its own line, for example "Breakfast: 2 roti, 1 bowl dal".');
-  return{daily_kcal:target||null,days:arr}}
-
-async function readPlan({img='',text=''}){
-  if(!sheet||!sheet.menu)return;
-  sheet.perr='';
-  if(!S.cfg.key){
-    if(!text){sheet.perr='Reading photos and PDFs needs an AI key (Profile → AI). Pasted text and .txt or .csv files work without one.';return render()}
-    try{sheet.draft=normPlan(localPlan(text));sheet.local=1;sheet.pday=null}catch(e){sheet.perr=e.message}
-    return render()}
-  sheet.busy=true;render();
-  try{
-    const txt=await callAI(planPrompt()+(text?'\n\nPlan text:\n'+text:''),img,{max:6000});
-    const d=normPlan(parseJSON(txt));
-    if(sheet&&sheet.menu){sheet.draft=d;sheet.local=0;sheet.pday=null}
-  }catch(e){if(sheet&&sheet.menu)sheet.perr=navigator.onLine===false?"You're offline. Reconnect to read a plan with AI.":'Could not read the plan: '+e.message;haptic('warn')}
-  if(sheet&&sheet.menu){sheet.busy=false;render()}}
-
-const logPlan=items=>{const L=S.diary[cur]=S.diary[cur]||[];let n=0;
-  items.forEach(i=>{if(L.some(e=>e.pk===planKey(i)))return;L.push({meal:i.meal,name:i.name,q:i.q||'',k:i.k,p:i.p,c:i.c,f:i.f,pk:planKey(i),t:nowT()});n++});
-  if(n){save();haptic('success')}return n};
-
-function planUpload(){
-  const k=!!S.cfg.key;
-  return `<p class="note" style="margin-top:0">Upload the plan from your dietitian or doctor as a photo, a PDF, or a text or CSV file. SPOON turns it into meals you can add to your diary with one tap. Check the result before you save it.</p>
-  <div class="pair"><button data-a="planup">${ic('upload',20)}Upload file or photo</button></div>
-  <textarea data-k="pt" rows="4" aria-label="Paste your diet plan" placeholder="Or paste your plan, e.g. Breakfast: 2 roti, 1 katori dal">${v('pt')}</textarea>
-  <button class="s wide" data-a="planread">Read pasted text</button>
-  <p class="note">${k?`Your file is sent to ${esc((PROV[provOf()]||{}).name||'your AI provider')} only to read it. SPOON does not keep the file.`:'No AI key added: SPOON can read pasted text and .txt or .csv files and match foods from its own list, so check the calories. Photos and PDFs need an AI key.'}</p>
-  ${k?'':`<button class="s wide" data-a="gokey">Add API key</button>`}
-  ${S.plan?`<button class="g wide" data-a="plancancel">Keep current plan</button>`:''}`}
-
-function vPlan(){
-  const m=sheet,err=m.perr?`<p class="err" role="alert">${esc(m.perr)}</p>`:'';
-  if(m.busy)return `<div class="card" role="status"><b>Reading your plan…</b><p class="mu" style="margin:6px 0 0">Long PDFs can take a minute. Keep this open.</p></div>`;
-  const draft=m.draft,pl=draft||S.plan;
-  if(!pl||(m.replacing&&!draft))return planUpload()+err;
-  const keys=Object.keys(pl.days).sort((a,b)=>a==='all'?-1:b==='all'?1:a-b),wd=String(wdOf(cur));
-  const sel=keys.includes(m.pday)?m.pday:keys.includes(wd)?wd:keys.includes('all')?'all':keys[0];
-  const items=pl.days[sel],L=S.diary[cur]||[],tot=sum(items);
-  const chips=keys.length>1?`<div class="tabs">${keys.map(k=>`<button class="${k===sel?'on':''}" data-a="planday" data-v="${k}">${k==='all'?'Every day':wdName(+k)}</button>`).join('')}</div>`:'';
-  const meals=MEALS.map(ml=>{
-    const rows=items.map((i,x)=>({i,x})).filter(o=>o.i.meal===ml);if(!rows.length)return'';
-    return `<h2><span>${ml}</span><span class="mu">${fe(sum(rows.map(o=>o.i)).k)} ${eU()}</span></h2>`+rows.map(({i,x})=>{
-      const done=!draft&&L.some(e=>e.pk===planKey(i));
-      return `<div class="it"><div>${esc(i.name)}<div class="mu">${i.q?esc(i.q)+' · ':''}${i.k?fe(i.k)+' '+eU():'No calories'}</div></div>${draft?`<button class="x" data-a="planrm" data-v="${sel}|${x}" aria-label="Remove ${esc(i.name)}">${ic('close',18)}</button>`:done?'<b aria-label="Added">✓</b>':`<button class="s" data-a="planlog" data-v="${sel}|${x}" aria-label="Add ${esc(i.name)} to diary">Add</button>`}</div>`}).join('')}).join('');
-  const acts=draft?`<button class="wide" data-a="plansave">Save plan</button><button class="g wide" style="margin-top:8px" data-a="plandiscard">Discard</button>`
-    :`<button class="wide" data-a="planlogday" data-v="${sel}">Add whole day to diary</button>${pl.kcal&&S.profile?`<button class="s wide" style="margin-top:8px" data-a="plangoal" aria-pressed="${!!pl.goal}">${pl.goal?'✓ ':''}Use ${fe(pl.kcal)} ${eU()} as my daily goal</button>`:''}<div class="pair" style="margin:10px 0 0"><button class="s" data-a="planreplace">Replace plan</button><button class="s" style="color:var(--bad)" data-a="plandel">Remove plan</button></div>`;
-  return `${err}<div class="card" style="margin-top:0"><b>${esc(pl.name)}</b><p class="mu" style="margin:4px 0 0">${draft?'Review before saving. ':''}${pl.kcal?fe(pl.kcal)+' '+eU()+' a day':''}</p></div>${chips}
-  <div class="pl">${meals}</div>
-  <p class="note">Day total: ${fe(tot.k)} ${eU()} · protein ${R(tot.p)} g · carbs ${R(tot.c)} g · fat ${R(tot.f)} g</p>
-  ${draft&&m.local?'<p class="note">Calories were matched from SPOON\'s own food list. Items that show "No calories" had no match: remove them, or log them yourself with Quick add.</p>':draft?'<p class="note">AI can misread a plan or estimate portions. Remove anything that looks wrong before you save.</p>':''}
-  ${pl.notes?`<p class="note"><b style="font-size:inherit;color:inherit;padding:0">Notes from the plan:</b> ${esc(pl.notes)}</p>`:''}
-  ${acts}<p class="note">SPOON only logs what your plan lists. For changes, follow your dietitian or doctor. Not medical advice.</p>`}
-
-const planCard=()=>S.plan
-  ?`<div class="card"><h2>Diet plan</h2><p class="mu" style="margin:0 0 12px">${esc(S.plan.name)}${S.plan.kcal?' · '+fe(S.plan.kcal)+' '+eU()+' a day':''}</p><div class="pair" style="margin:0"><button class="s" data-a="openplan">View plan</button><button class="s" data-a="openplan" data-v="replace">Replace</button></div></div>`
-  :`<div class="card"><h2>Diet plan</h2><p class="note" style="margin-top:0">Have a plan from your dietitian? Upload a photo, PDF or text file and add its meals to your diary in one tap.</p><div class="pair" style="margin:0"><button data-a="openplan">${ic('upload',20)}Upload diet plan</button></div></div>`;
-
-function planHome(){
-  const items=curPlanItems();if(!S.plan||!items.length)return'';
-  const L=S.diary[cur]||[],todo=items.map((i,x)=>({i,x})).filter(o=>!L.some(e=>e.pk===planKey(o.i))).sort((a,b)=>MEALS.indexOf(a.i.meal)-MEALS.indexOf(b.i.meal));
-  const done=items.length-todo.length;
-  return `<div class="card"><div class="wkh"><b>${tr(cur===TODAY()?"Today's plan":'Plan for this day')}</b><span class="mu">${done} of ${items.length} added</span></div>`
-   +(todo.length?todo.slice(0,5).map(({i,x})=>`<div class="it"><div>${esc(i.name)}<div class="mu">${esc(i.meal)}${i.q?' · '+esc(i.q):''} · ${fe(i.k)} ${eU()}</div></div><button class="s" data-a="planlogh" data-v="${x}" aria-label="Add ${esc(i.name)} to diary">Add</button></div>`).join('')+(todo.length>5?`<p class="note">+${todo.length-5} more in your plan</p>`:''):'<p class="mu" style="margin:6px 0 0">Everything on this day\'s plan is in your diary.</p>')
-   +`<button class="g" data-a="openplan" style="margin-top:6px">View full plan</button></div>`}
-
-/* file picker (created here so index.html needs no change) */
-const plf=document.createElement('input');plf.type='file';plf.id='plf';plf.hidden=true;plf.accept='image/*,application/pdf,.pdf,text/plain,text/csv,.txt,.md,.csv';document.body.append(plf);
-plf.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!sheet||!sheet.menu)return;
-  const n=f.name||'',t=f.type||'';
-  try{
-    if(f.size>15e6)throw new Error('That file is over 15 MB. Try a smaller photo or PDF.');
-    if(t.startsWith('image/'))return await readPlan({img:await shrink(f,2000)});
-    if(t==='application/pdf'||/\.pdf$/i.test(n))return await readPlan({img:(await fileURL(f)).replace(/^data:[^;,]*/,'data:application/pdf')});
-    if(t.startsWith('text/')||/\.(txt|md|csv)$/i.test(n))return await readPlan({text:(await f.text()).slice(0,60000)});
-    throw new Error('Use a photo, a PDF, or a .txt or .csv file. For a Word file, save it as PDF first.');
-  }catch(x){if(sheet&&sheet.menu){sheet.perr=x.message;render()}}});
 
 /* ---------- Trends ---------- */
 function vTrends(){
@@ -519,15 +446,16 @@ function vMe(){
   <p class="mu">Resting (BMR): ${fe(c.bmr)} ${eU()}<br>Daily goal: <b>${fe(c.goal)} ${eU()}</b><br>BMI: ${c.bmi.toFixed(1)} (${bmiCat(c.bmi)})</p>
   ${c.floored?`<p class="note">Your goal was raised to ${fe(c.floor)} ${eU()}, a commonly used minimum. Eating less than that should be done with a doctor or dietitian.</p>`:''}
   <p class="note">Mifflin–St Jeor equation × activity level. It’s an estimate: adjust after 2–3 weeks based on your weight trend. Not medical advice.</p></div>`:''}
-  ${planCard()}<div class="card"><h2>Your data</h2><p class="note" style="margin-top:0">Everything is stored only on this device. Clearing website data deletes it, so save a backup now and then.</p>
+  ${planCard()}
+  <div class="card"><h2>Your data</h2><p class="note" style="margin-top:0">Everything is stored only on this device. Clearing website data deletes it, so save a backup now and then.</p>
   <div class="pair"><button class="s" data-a="backup">${ic('download',20)}Backup</button><button class="s" data-a="restore">${ic('upload',20)}Restore</button></div>
   <div class="pair"><button class="s" data-a="sheets">${ic('sheet',20)}Google Sheets</button><button class="s" data-a="pdf">${ic('pdf',20)}PDF</button></div>
   <div class="pair"><button class="s" data-a="csv">${ic('download',20)}CSV</button><button class="s" style="color:var(--bad)" data-a="wipe">Delete all</button></div>
   <p class="note">Exports use kcal, grams and ml. Backup is a JSON file you can restore on any device (it never contains your AI key).</p></div>
   <details class="card adv" ${advOpen?'open':''}><summary>AI (camera and meal description)</summary>
-  <p class="note">Optional. Describe or photograph a meal and a model you choose estimates it. It is only as good as the model, so SPOON doesn't depend on it. Paste your own API key; it stays in this browser and is sent only to the provider you pick. Providers may keep prompts, so only send meals.</p>
+  <p class="note">Describe or photograph a meal and AI estimates it. ${HAS_DEFAULT()?'The default AI is <b>Ollama Cloud</b> and works without any setup. You can also switch to another model, or use your own API key (Ollama, Gemini, Grok, Groq or Claude): paste it below and it stays in this browser and is sent only to the provider you pick.':'Paste your own API key; it stays in this browser and is sent only to the provider you pick.'} Providers may keep prompts, so only send meals.</p>
   <select data-k="provider" aria-label="AI provider">${opts(Object.entries(PROV).map(([k,x])=>[x.name,k]),form.provider??provOf())}</select>
-  <input data-k="key" type="password" autocomplete="off" placeholder="API key" value="${v('key',S.cfg.key)}"><input data-k="model" placeholder="Model (leave empty for default)" value="${v('model',S.cfg.model)}"><button class="s" data-a="saveAI" style="width:100%">Save AI settings</button><p class="note">The AI tab and the camera button in Add food use this key.</p></details>
+  <input data-k="key" type="password" autocomplete="off" placeholder="${HAS_DEFAULT()?'Use your own API key (optional)':'API key'}" value="${v('key',S.cfg.key)}"><input data-k="model" list="spoon-models" placeholder="Model (pick one or type; empty = default)" value="${v('model',S.cfg.model)}"><datalist id="spoon-models">${(MODELS[form.provider??provOf()]||[]).map(m=>`<option value="${m}">`).join('')}</datalist><button class="s" data-a="saveAI" style="width:100%">Save AI settings</button><p class="note">The AI tab and the camera button in Add food use this key.</p></details>
   <div class="card lime"><div><h2 style="margin-bottom:6px">Support SPOON</h2><p class="note" style="margin:0 0 14px">SPOON is free, with no ads and no tracking. If it helps you, you can buy me a coffee. Totally optional.</p><a class="btn" href="https://buymeacoffee.com/ranex" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m480-120-58-52q-101-91-167-157T150-447.5Q111-500 95.5-544T80-634q0-94 63-157t157-63q52 0 99 22t81 62q34-40 81-62t99-22q94 0 157 63t63 157q0 46-15.5 90T810-447.5Q771-395 705-329T558-172l-78 52Z"/></svg> Buy me a coffee</a></div></div>`;
 }
 function saveP(){
@@ -578,6 +506,113 @@ function makePDF(){
   return new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0)&255)],{type:'application/pdf'});
 }
 
+/* ---------- Diet plan ---------- */
+const DAYK=['sun','mon','tue','wed','thu','fri','sat'];
+let planBusy=false,planErr='';
+const mealOf=s=>{s=String(s||'').toLowerCase();return/break|morning|early/.test(s)?'Breakfast':/lunch|noon|brunch/.test(s)?'Lunch':/dinner|supper|night/.test(s)?'Dinner':'Snack'};
+const planDay=(d=cur)=>{const P=S.plan;if(!P||!P.days)return[];const w=new Date(d+'T00:00:00').getDay();return P.days[w]||P.days.all||[]};
+const cleanItem=i=>({meal:mealOf(i.meal),name:String(i.name||'').trim().slice(0,80),q:String(i.q??i.qty??'').trim().slice(0,40),k:Math.max(0,+(i.k??i.kcal)||0),p:Math.max(0,+(i.p??i.protein_g)||0),c:Math.max(0,+(i.c??i.carbs_g)||0),f:Math.max(0,+(i.f??i.fat_g)||0)});
+function cleanPlan(raw,name){
+  if(!raw||typeof raw!=='object'||!raw.days||typeof raw.days!=='object')return null;
+  const days={};
+  for(const key of Object.keys(raw.days)){
+    const s=String(key).toLowerCase().replace(/\s+/g,'');let idx;
+    if(/^[0-6]$/.test(s))idx=+s;else if(/^(all|daily|everyday|any)$/.test(s))idx='all';else idx=DAYK.indexOf(s.slice(0,3));
+    if(idx===-1||!Array.isArray(raw.days[key]))continue;
+    const items=raw.days[key].map(cleanItem).filter(i=>i.name&&i.k<=3000).slice(0,60);
+    if(items.length)days[idx]=(days[idx]||[]).concat(items);
+  }
+  return Object.keys(days).length?{name:String(raw.name||name||'My diet plan').slice(0,60),at:Date.now(),days}:null}
+/* no AI key: read simple text such as "Breakfast: 2 eggs, 1 toast (200 kcal)" and match foods in the built-in database */
+function parsePlanText(t){
+  const days={};let day='all',meal='Snack';
+  const add=it=>{(days[day]=days[day]||[]).push(it)};
+  const dre=/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\s*[:\-–]?\s*$/i,mre=/^(breakfast|brunch|lunch|dinner|supper|snacks?|morning|evening|early morning|pre-?workout|post-?workout)\b/i;
+  for(let line of String(t).split(/\r?\n/)){
+    line=line.replace(/^[\s>*#•\-–]+/,'').trim();if(!line)continue;
+    const dm=line.match(dre);if(dm){day=DAYK.indexOf(dm[1].toLowerCase());continue}
+    const mm=line.match(mre);
+    if(mm){meal=mealOf(mm[1]);line=line.slice(mm[0].length).replace(/^\s*(\([^)]*\))?\s*[:\-–]?\s*/,'');if(!line)continue}
+    for(let seg of line.split(/[,;•]|\s\+\s|\s&\s/)){
+      seg=seg.trim();if(!/[a-z]{2}/i.test(seg))continue;
+      const kc=seg.match(/(\d+(?:\.\d+)?)\s*(?:kcal|cal)\b/i);
+      let name=seg.replace(/\(?\s*\d+(?:\.\d+)?\s*(?:kcal|cal)\b\s*\)?/i,'').replace(/[()\-–:]+\s*$/,'').replace(/\s{2,}/g,' ').trim();
+      if(name.length<2)continue;
+      const lead=name.match(/^(\d+(?:\.\d+)?)\s*(x|g|gm|grams?|ml)?\s+(.+)$/i);
+      const num=lead?+lead[1]:0,unit=lead&&lead[2]?lead[2].toLowerCase():'',term=lead?lead[3]:name;
+      const hit=FoodDB.local(term,1)[0];let k=0,p=0,c=0,f=0,q='';
+      if(hit){
+        const s=defSv(hit),grams=/^(g|gm|gram|grams|ml)$/.test(unit);
+        const g=grams?num:(s?s.g:100)*((unit==='x'||!unit)&&num?num:1);
+        k=hit.k*g/100;p=hit.p*g/100;c=hit.c*g/100;f=hit.f*g/100;q=R(g)+' g';
+        if(kc&&k>0){const m=+kc[1]/k;p*=m;c*=m;f*=m;k=+kc[1]}
+      }else if(kc)k=+kc[1];
+      add({meal,name:name.charAt(0).toUpperCase()+name.slice(1),q,k:R(k),p:r1(p),c:r1(c),f:r1(f)});
+    }
+  }
+  return{days}}
+async function aiPlan(text,img){
+  const P=`You turn a diet plan into JSON. The plan is ${img?'in the attached file. ':'below. '}Include only real foods and drinks that the plan lists. If the meals differ by weekday, use the keys sun, mon, tue, wed, thu, fri, sat. If it is the same every day, use the single key "all". Each item looks like {"meal":"Breakfast","name":"Oats with milk","qty":"1 bowl","kcal":320,"protein_g":12,"carbs_g":50,"fat_g":8}. The meal must be Breakfast, Lunch, Dinner or Snack. Use the plan's own numbers when it gives them, otherwise estimate typical values for the stated quantity. Keep qty short. If this is not a diet plan or lists no food, reply {"days":{}}. Reply with ONLY JSON, no other text: {"name":string,"days":{"all":[...]}}.`+(text?'\n\nPLAN:\n'+text.slice(0,12000):'');
+  const txt=await callAI(P,img||'');
+  return JSON.parse(txt.replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```json|```/g,'').trim())}
+const fileURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not open that PDF'));r.readAsDataURL(f)});
+let pdfLib=null;
+function loadPdfJs(){
+  if(pdfLib)return pdfLib;
+  return pdfLib=new Promise((ok,no)=>{
+    if(window.pdfjsLib)return ok(window.pdfjsLib);
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)};
+    s.onerror=()=>{pdfLib=null;no(new Error('Could not load the PDF reader. Check your connection.'))};
+    document.head.append(s)})}
+async function pdfText(file){
+  const lib=await loadPdfJs(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let n=1;n<=Math.min(doc.numPages,20);n++){
+    const tc=await (await doc.getPage(n)).getTextContent();let y=null,line='';
+    for(const it of tc.content?tc.content.items:tc.items){
+      const yy=it.transform?it.transform[5]:0;
+      if(y!==null&&Math.abs(yy-y)>3){out.push(line);line=''}
+      line+=(line&&!/\s$/.test(line)?' ':'')+it.str;y=yy;
+      if(it.hasEOL){out.push(line);line='';y=null}
+    }
+    if(line)out.push(line)}
+  return out.join('\n')}
+async function importPlanFile(file){
+  if(!file||planBusy)return;
+  if(!(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name))){planErr='Please choose a PDF file.';return render()}
+  if(file.size>10*1024*1024){planErr='That PDF is too large (10 MB max).';return render()}
+  const name=file.name.replace(/\.[^.]+$/,'');planBusy=true;planErr='';render();
+  let aiErr='';
+  try{
+    let raw=null;
+    if(aiReady()&&!['groq','xai','ollama'].includes(provOf())){try{raw=await aiPlan('',await fileURL(file))}catch(e){aiErr=e.message||'AI error'}}
+    if(!raw||!cleanPlan(raw,name)){
+      const t=await pdfText(file);
+      if(t.trim().length<10)throw new Error(aiErr?'AI could not read this PDF: '+aiErr:'This PDF has no readable text (scanned?). Add a Gemini or Claude key in Profile, AI to read it.');
+      raw=null;if(aiReady()){try{raw=await aiPlan(t,'')}catch(e){aiErr=aiErr||e.message||'AI error'}}
+      if(!raw||!cleanPlan(raw,name))raw=parsePlanText(t)}
+    const P=cleanPlan(raw,name);if(!P)throw new Error(aiErr?'AI could not read this PDF: '+aiErr:'No foods found in this PDF.');
+    S.plan=P;save();toast('Diet plan added. It shows on Home.')
+  }catch(e){planErr=e.message||'Could not read that PDF.'}
+  finally{planBusy=false;render()}}
+function planCard(){
+  const st=planBusy?'Reading your PDF…':S.plan?'Current plan: <b>'+esc(S.plan.name)+'</b>':'Upload your diet plan as a PDF to log your meals in one tap.';
+  const up=`<button class="s" data-a="planfile" ${planBusy?'disabled':''}>${ic('upload',20)}Upload PDF</button>`;
+  const rm=S.plan?`<button class="s" style="color:var(--bad)" data-a="planrm" ${planBusy?'disabled':''}>Remove plan</button>`:'';
+  return `<div class="card"><h2>Diet plan</h2><p class="note" style="margin-top:0">${st}</p>${planErr?`<p class="err">${esc(planErr)}</p>`:''}
+  <div class="pair">${up}${rm}</div>
+  <p class="note">It shows on Home, with one-tap logging. An AI key (under AI below) reads any PDF, even scans. Without one, text PDFs are matched to foods in the built-in database.</p></div>`}
+function planHome(L){
+  const P=S.plan;if(!P)return'';
+  const wd=new Date(cur+'T00:00:00').toLocaleDateString(undefined,{weekday:'long'}),title=cur===TODAY()?"Today's plan":'Plan for '+wd,items=planDay();
+  if(!items.length)return`<div class="sec">${title}</div><div class="card empty">Nothing planned for ${wd}.</div>`;
+  const done=it=>L.some(e=>e.meal===it.meal&&e.name===it.name),tk=items.reduce((a,x)=>a+x.k,0);
+  return `<div class="sec">${title} · ${fe(tk)} ${eU()}</div>`+MEALS.filter(m=>items.some(x=>x.meal===m)).map(m=>{
+    const its=items.map((x,i)=>({x,i})).filter(o=>o.x.meal===m),all=its.every(o=>done(o.x));
+    return `<div class="card pl"><div class="plh"><b>${m}</b>${all?'<span class="kb">Logged ✓</span>':`<button class="s" data-a="planmeal" data-v="${m}">Log all</button>`}</div>${its.map(({x,i})=>`<div class="pli${done(x)?' dn':''}"><div><span>${esc(x.name)}</span><div class="mu">${x.q?esc(x.q)+' · ':''}${fe(x.k)} ${eU()}</div></div>${done(x)?'<b aria-label="logged">✓</b>':`<button class="g" data-a="planlog" data-v="${i}" aria-label="Log ${esc(x.name)}">${ic('plus',22)}</button>`}</div>`).join('')}</div>`}).join('')}
+const planIn=document.createElement('input');planIn.type='file';planIn.accept='application/pdf,.pdf';planIn.hidden=true;document.body.append(planIn);
+planIn.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importPlanFile(f)});
+
 /* ---------- Actions ---------- */
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const openSheet=(meal,mode="search")=>{sheet={meal,mode};res=[];pick=null;form={}};
@@ -607,7 +642,7 @@ function act(a,val,el){
     case'pick':pick=res[+val];initPick();render();updPick();return;
     case'mkbc':form={qn:'',qk:'',qp:'',qc:'',qf:''};sheet.mode='quick';sheet.nf=null;render();return;
     case'copyy':{const ym=(S.diary[ymd(-1)]||[]).filter(e=>e.meal===sheet.meal);if(!ym.length)return;return pushFood(ym.map(e=>({...e,meal:sheet.meal,t:''})))}
-    case'camera':if(!S.cfg.key){sheet.mode='ai';sheet.err='';break}
+    case'camera':if(!aiReady()){sheet.mode='ai';sheet.err='';break}
       if(!navigator.mediaDevices?.getUserMedia){$('#snap').click();return}
       sheet.cam=true;sheet.mode='ai';sheet.err='';render();startCam();return;
     case'stopcam':stopCam();sheet.cam=false;break;
@@ -615,6 +650,15 @@ function act(a,val,el){
     case'photo':$('#pic').click();return;
     case'rmphoto':sheet.img='';break;
     case'addpick':{const a=pickAmt();if(!(a.g>0))return;const p=pick;return pushFood([{meal:sheet.meal,name:p.name+(p.brand?' · '+p.brand:''),g:a.g,q:amtLabel(),k:a.k,p:a.p,c:a.c,f:a.f}])}
+    case'logdet':{sheet={det:{k:val[0],i:+val.slice(1)}};pick=null;form={};render();return}
+    case'detadd':{const e=(S.diary[cur]||[])[sheet.det.i];if(!e)return;const {t,...r}=e;return pushFood([{...r,t:''}])}
+    case'detdel':{const d=sheet.det;(d.k==='f'?L:S.acts[cur]).splice(d.i,1);save();sheet=null;form={};break}
+    case'delrecent':S.recent.splice(+val,1);save();break;
+    case'clrrecent':if(!confirm('Clear all recent foods? Your diary is not affected.'))return;S.recent=[];save();break;
+    case'planfile':planIn.click();return;
+    case'planrm':if(!confirm('Remove your diet plan? Your diary is not affected.'))return;S.plan=null;planErr='';save();break;
+    case'planlog':{const it=planDay()[+val];if(!it)return;return pushFood([{...it,t:''}])}
+    case'planmeal':{const L2=S.diary[cur]||[],list=planDay().filter(x=>x.meal===val&&!L2.some(e=>e.meal===x.meal&&e.name===x.name));if(!list.length)return;return pushFood(list.map(x=>({...x,t:''})))}
     case'readd':{const {at,...r}=S.recent[+val];return pushFood([{...r,meal:sheet.meal,t:''}])}
     case'quick':if(!form.qn||form.qk===''||form.qk==null||!(+form.qk>=0))return;return pushFood([{meal:sheet.meal,name:form.qn,k:eIn(+form.qk),p:+form.qp||0,c:+form.qc||0,f:+form.qf||0}]);
     case'savemine':{const k=eIn(+form.mk);if(!(form.mn||'').trim()||form.mk===''||form.mk==null||!(k>=0))return toast('Add a name and the energy per 100 g.');
@@ -623,7 +667,7 @@ function act(a,val,el){
       FoodDB.setMine(S.custom);save();form={};toast('Saved. Find it under Search.');break}
     case'delmine':S.custom.splice(+val,1);FoodDB.setMine(S.custom);save();break;
     case'pickmine':pick={...S.custom[+val],src:'mine'};initPick();sheet.mode='search';form.q=pick.name;render();updPick();return;
-    case'ai':if(!S.cfg.key){sheet.mode='ai';break}return ai();
+    case'ai':if(!aiReady()){sheet.mode='ai';break}return ai();
     case'delf':L.splice(+val,1);save();break;
     case'addact':{const m=+form.am;if(!(m>0))return;const e=ACT.find(x=>x[0]===(form.an||ACT[0][0]));
       const k=form.ak?eIn(+form.ak):e[1]*(S.profile?.w||70)*m/60;(S.acts[cur]=S.acts[cur]||[]).push({name:e[0],min:m,kcal:k,t:nowT()});form={};save();break}
@@ -632,24 +676,7 @@ function act(a,val,el){
     case'dellift':S.lifts[cur].splice(+val,1);save();break;
     case'cfg':{const k=el.dataset.k2;S.cfg[k]=val;save();form={};break}
     case'saveP':return saveP();
-    case'saveAI':S.cfg={...S.cfg,key:(form.key??S.cfg.key).trim(),provider:form.provider||provOf(),model:(form.model??S.cfg.model??'').trim()};save();form={};msg='';toast(S.cfg.key?'Saved. Try the camera in Add food.':'AI key removed.');break;
-    case'openplan':stopCam();sheet={menu:true,sec:'plan',replacing:val==='replace'};pick=null;form={};render();return;
-    case'planup':plf.click();return;
-    case'planread':{const t=(form.pt||'').trim();if(!t){sheet.perr='Paste your plan first, or upload a file.';break}return readPlan({text:t.slice(0,60000)})}
-    case'planreplace':sheet.replacing=true;sheet.perr='';break;
-    case'plancancel':sheet.replacing=false;sheet.perr='';break;
-    case'planday':sheet.pday=val;break;
-    case'planrm':{const [dy,ix]=val.split('|'),dd=sheet.draft;if(!dd||!dd.days[dy])break;dd.days[dy].splice(+ix,1);
-      if(!dd.days[dy].length){delete dd.days[dy];sheet.pday=null}
-      if(!Object.keys(dd.days).length){sheet.draft=null;sheet.perr='Every item was removed. Upload the plan again to start over.'}break}
-    case'plansave':{const dd=sheet.draft;if(!dd)break;if(!dd.stated)dd.kcal=avgK(dd.days);
-      S.plan={...dd,goal:!!(S.plan&&S.plan.goal)};sheet.draft=null;sheet.replacing=false;sheet.pday=null;sheet.perr='';save();toast('Plan saved. Add meals from Home.');break}
-    case'plandiscard':sheet.draft=null;sheet.perr='';break;
-    case'plandel':if(confirm('Remove your diet plan? Meals already in your diary stay.')){S.plan=null;sheet.pday=null;sheet.replacing=false;save()}break;
-    case'plangoal':if(S.plan){S.plan.goal=!S.plan.goal;save()}break;
-    case'planlog':{const [dy,ix]=val.split('|'),it=S.plan&&(S.plan.days[dy]||[])[+ix];if(it&&logPlan([it]))toast('Added to your diary.');break}
-    case'planlogday':{const n=S.plan?logPlan(S.plan.days[val]||[]):0;toast(n?'Added '+n+(n===1?' item':' items')+' to your diary.':'Everything is already in your diary.');break}
-    case'planlogh':{const it=curPlanItems()[+val];if(it)logPlan([it]);break}
+    case'saveAI':S.cfg={...S.cfg,key:(form.key??S.cfg.key).trim(),provider:form.provider||provOf(),model:(form.model??S.cfg.model??'').trim()};save();form={};msg='';toast(aiReady()?'Saved. Try the camera in Add food.':'AI key removed.');break;
     case'csv':dl('spoon-diary.csv',exportRows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return;
     case'backup':{const {cfg,...rest}=S;const {key,...c2}=cfg;dl(`spoon-backup-${TODAY()}.json`,JSON.stringify({app:'spoon',v:2,saved:new Date().toISOString(),data:{...rest,cfg:c2}}),'application/json');toast('Backup saved. Keep it somewhere safe.');return}
     case'restore':$('#imp').click();return;
@@ -667,7 +694,7 @@ $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target
     if(!confirm('Replace everything on this device with this backup?'))return;
     const keep=S.cfg;S={...DEF(),...d};S.cfg={...DEFCFG(),...(d.cfg||{}),key:keep.key,provider:keep.provider,model:keep.model};S.custom=S.custom||[];FoodDB.setMine(S.custom);save();form={};render();toast('Backup restored.')}
   catch(x){toast('That file is not a SPOON backup.')}});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;haptic(['delf','delact','dellift','wipe','delmine','plandel','planrm'].includes(a)?'warn':'tick');act(a,t.dataset.v,t)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;haptic(['delf','delact','dellift','wipe','delmine','detdel','delrecent','clrrecent','planrm'].includes(a)?'warn':'tick');act(a,t.dataset.v,t)});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;form[t.dataset.k]=t.value;if(t.dataset.live)onQuery();else if(t.dataset.k==='amt')updPick();else if(t.dataset.k==='sq'){const r=$('#sres');if(r)r.innerHTML=sugList(t.value)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.k==='cty'){S.cfg.cty=t.value;save();render();return}if(t.tagName==='SELECT'&&t.dataset.k){form[t.dataset.k]=t.value;if(t.dataset.k==='unit')updPick()}});
 document.addEventListener('keydown',e=>{
@@ -676,7 +703,7 @@ document.addEventListener('keydown',e=>{
   else if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute('role')==='button'&&e.target.dataset.a){e.preventDefault();e.target.click()}
   else if(e.key==='Escape'&&sheet)act('close')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCam();return}if(pruneRecent()){save();if(!sheet)render()}});
-addEventListener('online',()=>{if(sheet&&sheet.mode==='search'&&(form.q||'').trim().length>=3&&['offline','error'].includes(sheet.st))onQuery()});
+addEventListener('online',()=>{if(sheet&&sheet.mode==='search'&&(form.q||'').trim().length>=2&&['offline','error'].includes(sheet.st))onQuery()});
 render();
 addEventListener('scroll',()=>$('#bar').classList.toggle('sc',scrollY>4),{passive:true});
 FoodDB.load().then(()=>{FoodDB.setMine(S.custom);

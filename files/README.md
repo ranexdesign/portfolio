@@ -5,11 +5,11 @@ No account, no ads, no tracking. All data stays on your device.
 ## What's in this version
 - **Instant search.** Typing searches your phone first (common foods, your own foods, everything you've looked up before, optional downloaded packs), so results appear as you type, with no Enter key and no spinner. Online results from Open Food Facts are always on as a background top-up with a timeout, retries and clear "offline / unavailable" states. A failed request never empties the screen.
 - **Camera + AI.** The camera button in Add food photographs your meal; with your own API key the AI tab estimates calories and macros. Barcode numbers typed in the search box still work.
-- **Diet plan upload.** Profile → Diet plan (or the avatar menu → Diet plan). Upload a photo, PDF, or text/CSV file, or paste the text. With your AI key, SPOON reads photos and PDFs (Gemini and Claude read PDFs; Groq reads photos only). Without a key it reads pasted text and .txt/.csv files and matches foods from its own list. You review the result, remove anything wrong, and save. Home then shows "Today's plan" with one-tap Add buttons, and Profile can use the plan's calories as your daily goal. The plan is stored on your device and included in backups; uploaded files are never stored.
 - **Avatar menu.** Tap the round letter at the top of Home to pick a language (English, Hindi, Spanish; menus and main screens), edit basic details, and see food suggestions that fit what is left of today's calorie goal, for the country you pick (detected automatically at first) with a search box; works even if data/foods.json is missing.
 - **Metric and imperial.** kg/cm or lb/ft-in, ml or fl oz, g or oz for food, kcal or kJ. Defaults come from the phone's region (US → imperial, Australia/NZ → kJ). Data is always stored metric, so switching never changes history.
-- **Real portions.** About 160 common foods (including Indian dishes) with servings: "2 × 1 roti", "1 cup rice", "1 medium banana". Create your own foods and recipes. Copy yesterday's meal.
+- **Real portions.** About 700 foods (about 160 common cooked foods and dishes with household servings, plus 540 raw Indian foods from IFCT 2017 per 100 g): "2 × 1 roti", "1 cup rice", "1 medium banana". Create your own foods and recipes. Copy yesterday's meal.
 - **AI is optional and out of the way.** It only appears (as a "Describe" tab) if you add your own API key under Profile → Advanced.
+- **Diet plan (PDF).** Profile → Diet plan: upload your plan as a PDF. SPOON shows it on Home and logs each item or whole meal in one tap. With a Gemini or Claude key the AI reads any PDF (even scans) and estimates calories; without one it reads text PDFs (pdf.js loads from cdnjs when you upload) and matches foods from the built-in database.
 - **Your data.** JSON backup and restore, Google Sheets, PDF, CSV. Asks the browser for persistent storage.
 - **Safer calorie goal:** floor of 1,200 kcal (1,500 for males) with a note, input sanity checks, and a non-binary option for the formula.
 - Working offline app shell (the old `sw.js` was empty), accessible dialogs, Escape to close, keyboard support, and `?scan=1` / `?add=1` home-screen shortcuts.
@@ -41,5 +41,6 @@ index.html, style.css, app.js (UI and logic), db.js (local search, cache, packs)
 
 ## Credits
 - Food data: [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
+- Raw Indian foods: Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K. *Indian Food Composition Tables 2017*, ICMR-National Institute of Nutrition, Hyderabad. Index data via @ifct2017/compositions 2.0.9 (MIT, (c) 2018-22 Subhajit Sahu). Confirm NIN redistribution terms before a public release.
 - Icons: Material Symbols (Outlined), Apache-2.0. Inspired by OpenNutriTracker.
 - Support: https://buymeacoffee.com/ranex
